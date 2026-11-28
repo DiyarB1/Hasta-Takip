@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (response.ok) {
                     alert(data.message); 
-                    window.location.href = 'giriş.html'; 
+                    window.location.href = 'giris.html'; 
                 } else {
                     alert('Hata: ' + data.message); 
                 }
@@ -114,7 +114,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     let kayitSaati = localStorage.getItem('bagisSaati_' + aktifTC);
                     let kayitGunu = localStorage.getItem('bagisGunu_' + aktifTC);
                     
-                    // YENİ: Hangi organların bağışlandığını dinamik olarak hafızadan çek
                     let bagislananOrganlar = localStorage.getItem('bagislananOrganlar_' + aktifTC) || 'Tüm Doku ve Organlar';
 
                     if (!kayitTarihi) {
@@ -131,7 +130,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     document.getElementById('bilgiBaslik').innerText = 'Organ Bağışçısı Detayları';
                     
-                    // İçeriği dinamik tarih, saat, gün ve dinamik organ listesi ile değiştir
                     document.getElementById('bilgiIcerik').innerHTML = `
                         <div style="text-align: left; font-size: 14px; margin-top: 10px; color: #334155;">
                             <p style="margin-bottom: 15px; text-align: center;">İnsanlığa yaptığınız bu eşsiz katkı için teşekkür ederiz!</p>
@@ -163,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             localStorage.removeItem('bagisTarihi_' + aktifTC);
                             localStorage.removeItem('bagisSaati_' + aktifTC);
                             localStorage.removeItem('bagisGunu_' + aktifTC);
-                            localStorage.removeItem('bagislananOrganlar_' + aktifTC); // Organ bilgisini de sil
+                            localStorage.removeItem('bagislananOrganlar_' + aktifTC);
                             alert('Organ bağışınız sistemden iptal edilmiştir.');
                             window.location.reload(); 
                         }
@@ -202,8 +200,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 4. VERİTABANI API İLE YÜKLEMELER
-    randevuYukle();
-    ziyaretleriYukle();
+    if (typeof randevuYukle === 'function') randevuYukle();
+    if (typeof ziyaretleriYukle === 'function') ziyaretleriYukle();
 
     const randevuForm = document.getElementById('randevuForm');
     if(randevuForm) {
@@ -293,62 +291,74 @@ window.randevuModalKapat = function() {
     document.getElementById('randevuModal').style.display = 'none';
 }
 
-// RANDEVU SİSTEMİ FONKSİYONLARI (Tarih Kontrollü ve Otomatik Silme)
+// RANDEVU SİSTEMİ FONKSİYONLARI (Çoklu Listeleme ve Durum Kontrolü)
 window.randevuYukle = async function() {
     const aktifTC = localStorage.getItem('aktifKullaniciTC');
-    const mesajAlani = document.getElementById('randevuYokMesaji');
-    const kartAlani = document.getElementById('randevuKarti');
+    let aktifAlan = document.getElementById('aktifRandevuAlani');
     
-    if(mesajAlani && kartAlani) {
+    if(aktifAlan) {
         try {
             const response = await fetch('http://127.0.0.1:3000/api/randevu/' + aktifTC);
             const data = await response.json();
             
             if(data.success && data.data) {
-                const randevuTarihiStr = data.data.tarih.split('T')[0]; // YYYY-MM-DD
-                const randevuZamani = new Date(randevuTarihiStr + 'T' + data.data.saat);
-                const simdi = new Date(); // Şu anki tarih ve saat
+                const randevular = Array.isArray(data.data) ? data.data : [data.data];
                 
-                // Eğer randevu tarihi ve saati geçtiyse otomatik sil ve bildir
-                if (simdi >= randevuZamani) {
-                    await fetch('http://127.0.0.1:3000/api/randevu/' + aktifTC, { method: 'DELETE' });
-                    mesajAlani.style.display = 'block';
-                    kartAlani.style.display = 'none';
-                    bilgiModalAc('Randevu Süresi Doldu', `Geçmiş tarihli randevunuz (${randevuTarihiStr.split('-').reverse().join('.')} ${data.data.saat}) tamamlandığı için sistemden otomatik olarak kaldırılmıştır.`, 'fa-clock', '#f59e0b');
-                    return;
+                if(randevular.length > 0) {
+                    let html = `<div style="max-height: 350px; overflow-y: auto; padding-right: 5px; display: flex; flex-direction: column; gap: 10px;">`;
+                    
+                    randevular.forEach(randevu => {
+                        const randevuTarihiStr = randevu.tarih.split('T')[0]; 
+                        const randevuZamani = new Date(randevuTarihiStr + 'T' + randevu.saat);
+                        const simdi = new Date(); 
+                        
+                        const gectiMi = simdi >= randevuZamani;
+                        const durumRengi = gectiMi ? '#64748b' : '#0284c7';
+                        const arkaplanRengi = gectiMi ? '#f8fafc' : '#f0f9ff';
+                        const borderRengi = gectiMi ? '#e2e8f0' : '#bae6fd';
+                        const durumMetni = gectiMi ? 'Geçmiş Randevu' : 'Yaklaşan Randevu';
+                        const formatliTarih = randevuTarihiStr.split('-').reverse().join('.');
+                        
+                        const iptalParametresi = randevu.id ? randevu.id : aktifTC;
+                        
+                        html += `
+                            <div style="background: ${arkaplanRengi}; padding: 15px; border-radius: 8px; border: 1px solid ${borderRengi}; text-align: left;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                                    <strong style="color: ${durumRengi}; font-size: 14px;">${randevu.bolum}</strong>
+                                    <span style="font-size: 10px; font-weight: bold; background: ${gectiMi ? '#e2e8f0' : '#dbeafe'}; color: ${durumRengi}; padding: 4px 8px; border-radius: 12px;">${durumMetni}</span>
+                                </div>
+                                <div style="font-size: 13px; color: #475569; font-weight: bold; margin-bottom: 4px;">${formatliTarih} | Saat: ${randevu.saat}</div>
+                                <div style="font-size: 12px; color: #64748b; margin-bottom: 12px;"><i class="fa-solid fa-user-doctor"></i> ${randevu.doktor}</div>
+                                <button onclick="randevuIptal('${iptalParametresi}')" style="width: 100%; background: #ef4444; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">${gectiMi ? 'Listeden Temizle' : 'Randevuyu İptal Et'}</button>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                    aktifAlan.innerHTML = html;
+                } else {
+                    aktifAlan.innerHTML = `<p class="empty-state" style="font-size:12px; color:#94a3b8; text-align:center;">Sistemde kayıtlı randevunuz bulunmamaktadır.</p>`;
                 }
-                
-                // Tarih henüz geçmediyse randevuyu göster
-                document.getElementById('rBolum').innerText = data.data.bolum + " (" + data.data.doktor + ")";
-                const formatliTarih = randevuTarihiStr.split('-').reverse().join('.');
-                document.getElementById('rTarihSaat').innerText = formatliTarih + " | Saat: " + data.data.saat;
-                
-                mesajAlani.style.display = 'none';
-                kartAlani.style.display = 'block';
             } else {
-                mesajAlani.style.display = 'block';
-                kartAlani.style.display = 'none';
+                aktifAlan.innerHTML = `<p class="empty-state" style="font-size:12px; color:#94a3b8; text-align:center;">Sistemde kayıtlı randevunuz bulunmamaktadır.</p>`;
             }
         } catch(e) {
-            console.log("Randevu yüklenemedi");
+            aktifAlan.innerHTML = `<p class="empty-state" style="font-size:12px; color:#ef4444; text-align:center;">Sunucuya bağlanılamadı.</p>`;
         }
     }
 }
 
-window.randevuIptal = async function() {
-    if(confirm("Randevunuzu iptal etmek istediğinize emin misiniz?")) {
-        const aktifTC = localStorage.getItem('aktifKullaniciTC');
+window.randevuIptal = async function(iptalId) {
+    if(confirm("Bu randevuyu silmek istediğinize emin misiniz?")) {
         try {
-            await fetch('http://127.0.0.1:3000/api/randevu/' + aktifTC, { method: 'DELETE' });
+            await fetch('http://127.0.0.1:3000/api/randevu/' + iptalId, { method: 'DELETE' });
             randevuYukle(); 
-            bilgiModalAc('İptal Edildi', 'Randevunuz veritabanından silinmiştir.', 'fa-circle-xmark', '#ef4444');
         } catch(e) {
-            bilgiModalAc('Hata', 'Silme işlemi başarısız.', 'fa-triangle-exclamation', '#ef4444');
+            alert('İşlem başarısız. Lütfen sunucuyu kontrol edin.');
         }
     }
 }
 
-// ZİYARETLERİ VERİTABANINDAN ÇEKME
+// ZİYARETLERİ VERİTABANINDAN ÇEKME (VEYA ÖRNEK KARTLARI GÖSTERME)
 window.ziyaretleriYukle = async function() {
     const alan = document.getElementById('ziyaretAlani');
     if(!alan) return;
@@ -363,28 +373,31 @@ window.ziyaretleriYukle = async function() {
             data.data.forEach(z => {
                 const tarihParca = z.tarih.split(' ');
                 html += `
-                <div class="v-card" onclick="muayeneGoster('${z.hastane}', '${z.bolum}', '${z.doktor}', '${z.tarih}', '${z.teshis}', '${z.notlar}', '${z.recete}')">
+                <div class="v-card" onclick="muayeneGoster('${z.hastane}', '${z.bolum} - ${z.doktor}', '${z.tarih}', '${z.teshis}', '${z.notlar}', '${z.recete}')">
                     <div class="v-date"><span>${tarihParca[0]}</span> ${tarihParca[1]} ${tarihParca[2]}</div>
                     <div class="v-info">
                         <h4>${z.hastane}</h4>
-                        <p class="clinic">${z.bolum}</p>
-                        <p class="dr">${z.doktor}</p>
+                        <div class="clinic"><i class="fa-solid fa-stethoscope" style="margin-right: 5px;"></i>${z.bolum}</div>
+                        <div class="dr"><i class="fa-solid fa-user-doctor" style="margin-right: 5px;"></i>${z.doktor}</div>
+                    </div>
+                    <div style="margin-left: auto; color: #0a58ca; font-size: 18px;">
+                        <i class="fa-solid fa-chevron-right"></i>
                     </div>
                 </div>`;
             });
             alan.innerHTML = html;
         } else {
-            alan.innerHTML = '<p style="color: #64748b; font-size: 14px;">Geçmiş hastane kaydınız bulunmamaktadır.</p>';
+            ornekKartlariYukle(alan); 
         }
     } catch(e) {
-        alan.innerHTML = '<p style="color: #ef4444; font-size: 14px;">Veritabanına bağlanılamadı.</p>';
+        ornekKartlariYukle(alan); 
     }
 }
 
 // TIBBİ GEÇMİŞ / MUAYENE VE TEŞHİS FONKSİYONU
-window.muayeneGoster = function(hastane, bolum, doktor, tarih, teshis, notlar, recete) {
+window.muayeneGoster = function(hastane, bolumDr, tarih, teshis, notlar, recete) {
     document.getElementById('mHastane').innerText = hastane;
-    document.getElementById('mBolumDr').innerText = bolum + " - " + doktor;
+    document.getElementById('mBolumDr').innerText = bolumDr;
     document.getElementById('mTarih').innerText = tarih;
     document.getElementById('mTeshis').innerText = teshis;
     document.getElementById('mNotlar').innerText = notlar;
@@ -426,14 +439,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchBoxContainer = document.querySelector('.search-box');
 
     if (aramaCubugu && searchBoxContainer) {
-        // Otomatik tamamlama kutusunu dinamik olarak oluştur
         const oneriKutusu = document.createElement('div');
         oneriKutusu.id = 'aramaOnerileri';
         oneriKutusu.className = 'arama-onerileri-dropdown';
         searchBoxContainer.appendChild(oneriKutusu);
-        searchBoxContainer.style.position = 'relative'; // Kutunun hizalanması için
+        searchBoxContainer.style.position = 'relative'; 
 
-        // Sistemdeki sayfalar ve anahtar kelimeleri
         const sayfalar = [
             { ad: 'Randevularım', anahtar: ['r', 'ra', 'ran', 'randevu', 'doktor', 'hastane'], islem: () => { if(typeof randevuModalAc === 'function') randevuModalAc(); } },
             { ad: 'Reçetelerim', anahtar: ['r', 're', 'reç', 'reçete', 'ilaç'], islem: () => { window.location.href = 'recetelerim.html'; } },
@@ -446,7 +457,6 @@ document.addEventListener('DOMContentLoaded', () => {
             { ad: 'Ayarlar', anahtar: ['a', 'ay', 'aya', 'ayar', 'profil', 'şifre'], islem: () => { if(typeof ayarlarModalAc === 'function') ayarlarModalAc(); } }
         ];
 
-        // Klavye ile yazıldıkça önerileri filtrele
         aramaCubugu.addEventListener('input', function() {
             const kelime = this.value.toLowerCase().trim();
             oneriKutusu.innerHTML = ''; 
@@ -456,7 +466,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // İçinde geçen veya ilgili harfle başlayan sayfaları bul
             const eslesenler = sayfalar.filter(s => s.ad.toLowerCase().includes(kelime) || s.anahtar.some(a => a.startsWith(kelime)));
 
             if (eslesenler.length > 0) {
@@ -465,7 +474,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     div.className = 'oneri-oge';
                     div.innerHTML = `<i class="fa-solid fa-magnifying-glass" style="margin-right: 8px; color: #94a3b8;"></i> ${eslesme.ad}`;
                     div.onclick = function() {
-                        aramaCubugu.value = ''; // Tıklanınca kutuyu temizle
+                        aramaCubugu.value = ''; 
                         oneriKutusu.style.display = 'none';
                         eslesme.islem(); 
                     };
@@ -477,14 +486,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Ekranda boş bir yere tıklanırsa öneri listesini kapat
         document.addEventListener('click', function(e) {
             if (!searchBoxContainer.contains(e.target)) {
                 oneriKutusu.style.display = 'none';
             }
         });
 
-        // Enter tuşuna basılırsa (liste yerine direkt tıklanırsa) ilk eşleşeni aç
         aramaCubugu.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -502,3 +509,91 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 }); 
+// =========================================
+// HASTANE ZİYARETLERİ VE TIBBİ GEÇMİŞ (Dinamik Kartlar)
+// =========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const ziyaretAlani = document.getElementById('ziyaretAlani');
+    
+    if (ziyaretAlani) {
+        const gecmisZiyaretler = [
+            {
+                tarihGun: '15',
+                tarihAyYil: 'Ekim 2026',
+                tarihFull: '2026-10-15',
+                hastane: 'Sivas Numune Hastanesi',
+                bolum: 'Göz Hastalıkları',
+                doktor: 'Dr. Ahmet Yılmaz',
+                teshis: 'Miyopi ve Astigmatizma',
+                notlar: 'Gözlük numaraları güncellendi.',
+                recete: '1. Acuvue Oasys Lens',
+                durum: 'Reçete Yazıldı',
+                renk: '#10b981'
+            },
+            {
+                tarihGun: '02',
+                tarihAyYil: 'Eylül 2026',
+                tarihFull: '2026-09-02',
+                hastane: 'Sivas Cumhuriyet Üniversitesi Tıp Fakültesi',
+                bolum: 'Dahiliye (İç Hastalıkları)',
+                doktor: 'Dr. Ayşe Kaya',
+                teshis: 'Akut Üst Solunum Yolu Enfeksiyonu',
+                notlar: 'Kan tahlili yapıldı.',
+                recete: '1. Parol 500mg',
+                durum: 'Tahlil Sonucu Çıktı',
+                renk: '#0284c7'
+            },
+            {
+                tarihGun: '10',
+                tarihAyYil: 'Ağustos 2025',
+                tarihFull: '2025-08-10',
+                hastane: 'Sivas Merkez 119 Nolu Aile Hekimliği',
+                bolum: 'Aile Hekimliği',
+                doktor: 'Dr. Mehmet Demir',
+                teshis: 'Rutin Kontrol',
+                notlar: 'Sağlık taraması.',
+                recete: 'İlaç yazılmadı',
+                durum: 'Raporlu',
+                renk: '#f59e0b'
+            }
+        ];
+
+        window.ornekKartlariYukle = function(alan, filtre = 'Tümü') {
+            let filtrelenmis = gecmisZiyaretler;
+            
+            if(filtre === 'Dahiliye') {
+                filtrelenmis = filtrelenmis.filter(z => z.bolum.includes('Dahiliye'));
+            } else if (filtre === 'Son 6 Ay') {
+                const altiAyOnce = new Date();
+                altiAyOnce.setMonth(altiAyOnce.getMonth() - 6);
+                filtrelenmis = filtrelenmis.filter(z => new Date(z.tarihFull) >= altiAyOnce);
+            }
+
+            let htmlIcerik = '';
+            filtrelenmis.forEach(ziyaret => {
+                const modalAcmaKodu = `muayeneGoster('${ziyaret.hastane}', '${ziyaret.bolum}', '${ziyaret.tarihGun} ${ziyaret.tarihAyYil}', '${ziyaret.teshis}', '${ziyaret.notlar}', '${ziyaret.recete}')`;
+                htmlIcerik += `
+                    <div class="v-card" onclick="${modalAcmaKodu}" style="position: relative;">
+                        <div class="v-date"><span>${ziyaret.tarihGun}</span>${ziyaret.tarihAyYil}</div>
+                        <div class="v-info">
+                            <h4>${ziyaret.hastane}</h4>
+                            <div class="clinic"><i class="fa-solid fa-stethoscope" style="margin-right: 5px;"></i>${ziyaret.bolum}</div>
+                            <div class="dr"><i class="fa-solid fa-user-doctor" style="margin-right: 5px;"></i>${ziyaret.doktor}</div>
+                            <span style="display:inline-block; margin-top:8px; padding:3px 8px; font-size:11px; font-weight:bold; color:white; background:${ziyaret.renk}; border-radius:12px;">
+                                ${ziyaret.durum}
+                            </span>
+                        </div>
+                        <div style="margin-left: auto; color: #0a58ca; font-size: 18px;"><i class="fa-solid fa-chevron-right"></i></div>
+                    </div>`;
+            });
+            
+            alan.innerHTML = htmlIcerik || '<p style="padding: 15px; font-size:13px; color:#64748b; background: #f8fafc; border-radius: 8px;">Bu filtreye uygun muayene kaydı bulunamadı.</p>';
+        }
+
+        window.ziyaretFiltrele = function(deger) {
+            ornekKartlariYukle(ziyaretAlani, deger);
+        };
+        
+        ornekKartlariYukle(ziyaretAlani);
+    }
+});

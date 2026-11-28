@@ -45,11 +45,17 @@ app.post('/api/randevu', (req, res) => {
     });
 });
 
-// YENİ: Randevu Getirme API'si
+// Kullanıcının TÜM randevularını getir
 app.get('/api/randevu/:tc', (req, res) => {
-    db.query("SELECT * FROM randevular WHERE tc_no = ? ORDER BY id DESC LIMIT 1", [req.params.tc], (err, results) => {
+    // Sınır koymadan (LIMIT 1 olmadan) tümünü getiriyoruz
+    db.query("SELECT * FROM randevular WHERE tc_no = ? ORDER BY tarih DESC, saat DESC", [req.params.tc], (err, results) => {
         if (err) return res.status(500).json({ success: false });
-        res.json({ success: true, data: results[0] || null });
+        
+        if (results.length > 0) {
+            res.json({ success: true, data: results }); // results array olarak dönüyor
+        } else {
+            res.json({ success: false, message: 'Randevu bulunamadı' });
+        }
     });
 });
 

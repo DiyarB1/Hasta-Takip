@@ -7,30 +7,38 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
-        .page-container {
-            max-width: 700px;
-            margin: 80px auto;
-            background: white;
-            padding: 40px;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-            text-align: center;
-        }
+        .page-container { max-width: 900px; margin: 40px auto; background: white; padding: 40px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .rad-card { display: flex; justify-content: space-between; align-items: center; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 15px; background: #f8fafc; transition: 0.3s; }
+        .rad-card:hover { border-color: #64748b; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .btn-goruntule { background: #3b82f6; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .btn-goruntule:hover { background: #2563eb; }
     </style>
 </head>
-<body class="portal-body" style="background-color: #f1f5f9; display: block;">
+<body class="portal-body" style="background-color: #f4f6f9;">
 
     <div class="page-container">
-        <h2 style="color: #64748b; margin-bottom: 20px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
-            <i class="fa-solid fa-x-ray"></i> Radyolojik Görüntüler
-        </h2>
-        <p style="color: #475569; font-size: 15px; margin-bottom: 35px; line-height: 1.6;">
-            Röntgen, MR, Tomografi ve Ultrason görüntüleriniz e-Nabız görüntüleme sistemi üzerinden çekilmektedir. Sisteme bağlantı sağlandığında görüntüleriniz burada yer alacaktır.
-        </p>
-        <button type="button" onclick="window.location.href='anasayfa.html'" style="padding: 12px 30px; background-color: #64748b; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer;">
-            <i class="fa-solid fa-arrow-left"></i> Ana Sayfaya Dön
-        </button>
-    </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #64748b; padding-bottom: 10px; margin-bottom: 30px;">
+            <h2 style="color: #334155;"><i class="fa-solid fa-x-ray" style="color: #64748b;"></i> Radyolojik Görüntülerim</h2>
+            <button onclick="window.location.href='anasayfa.html'" style="background: #e9ecef; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; color: #212529;">Ana Sayfaya Dön</button>
+        </div>
 
+       <div class="rad-card" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 15px; background: #f8fafc;">
+            <div>
+                <h4 style="color: #0f172a; margin-bottom: 5px;">Servikal Spinal MR (Boyun Emarı)</h4>
+                <p style="font-size: 13px; color: #64748b; margin-bottom: 3px;"><strong>Hastane:</strong> Sivas Cumhuriyet Üniversitesi Tıp Fakültesi</p>
+                <p style="font-size: 12px; color: #94a3b8; margin-bottom: 0;"><strong>İstem Yapan:</strong> Dr. Ayşe Kaya (Fizik Tedavi) | <strong>Tarih:</strong> 14.05.2026 | <strong>Erişim No:</strong> 83920485</p>
+            </div>
+            <button onclick="alert('RADYOLOJİ RAPORU:\n\nServikal lordoz düzleşmiştir. C5-C6 seviyesinde minimal disk bulging izlenmiştir.\n\nNot: Bilgisayar başında uzun süre kalmaya bağlı duruş bozukluğu (postür) ile uyumlu bulgular.')" style="background: #3b82f6; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;"><i class="fa-solid fa-file-medical"></i> Raporu Oku</button>
+        </div>
+
+        <div class="rad-card" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; margin-bottom: 15px; background: #f8fafc;">
+            <div>
+                <h4 style="color: #0f172a; margin-bottom: 5px;">Sağ El Bileği Grafisi (İki Yönlü)</h4>
+                <p style="font-size: 13px; color: #64748b; margin-bottom: 3px;"><strong>Hastane:</strong> Sivas Numune Hastanesi</p>
+                <p style="font-size: 12px; color: #94a3b8; margin-bottom: 0;"><strong>İstem Yapan:</strong> Dr. Mehmet Demir (Ortopedi) | <strong>Tarih:</strong> 22.02.2026 | <strong>Erişim No:</strong> 72619402</p>
+            </div>
+            <button onclick="alert('RADYOLOJİ RAPORU:\n\nAkut kırık, dislokasyon veya litik/sklerotik lezyon saptanmamıştır. Eklem aralıkları doğaldır.\n\nNot: Karpal tünel veya tekrarlayan donanım montaj zorlanması şüphesi klinikle değerlendirilmelidir.')" style="background: #3b82f6; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px;"><i class="fa-solid fa-file-medical"></i> Raporu Oku</button>
+        </div>
+    </div>
 </body>
 </html>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SağlıkAsistanım - Dijital Sağlık Portalı</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body class="portal-body">
@@ -23,9 +23,11 @@
         <div class="header-right">
             <button class="action-icon" onclick="bilgiModalAc('Favoriler', 'Favorilere eklenen bir öğe bulunmuyor.', 'fa-star', '#f59e0b')"><i class="fa-regular fa-star"></i></button>
             <button class="action-icon" onclick="bilgiModalAc('Belgelerim', 'Belgeleriniz Sağlık Bakanlığı sisteminden senkronize ediliyor.', 'fa-folder-open', '#0284c7')"><i class="fa-regular fa-folder-open"></i></button>
-            <button class="action-icon notification-icon" onclick="bilgiModalAc('Bildirimler', 'Şu an için yeni bir bildiriminiz yok.', 'fa-bell', '#ef4444')">
+            
+            <!-- Aktif Bildirim Zili -->
+            <button class="action-icon notification-icon" onclick="bildirimleriGoster()">
                 <i class="fa-regular fa-bell"></i>
-                <span class="badge">0</span>
+                <span class="badge" id="bildirimSayisi">0</span>
             </button>
             
             <div class="user-menu-container">
@@ -37,7 +39,7 @@
                 <div id="userDropdown" class="dropdown-menu">
                     <a href="#" onclick="ayarlarModalAc(); return false;"><i class="fa-regular fa-id-card"></i> Profil Güncelleme</a>
                     <a href="#" onclick="ayarlarModalAc(); return false;"><i class="fa-solid fa-sliders"></i> Ayarlar</a>
-                    <a href="giriş.html" style="color: #e74c3c;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
+                    <a href="giris.html" style="color: #e74c3c;"><i class="fa-solid fa-arrow-right-from-bracket"></i> Çıkış Yap</a>
                 </div>
             </div>
         </div>
@@ -65,50 +67,62 @@
                     <button onclick="window.location.href='durumbelgesi.html'"><i class="fa-solid fa-file-pdf"></i> Durum Belgesi Al</button>
                 </div>
                 <div class="banner-image">
-                    <img src="arkaplan1.jpg" alt="Sağlık İllüstrasyonu">
+                    <img src="img/arkaplan1.jpg" alt="Sağlık İllüstrasyonu">
                 </div>
             </div>
-
             <div class="visits-area">
-                <h2>Muayene ve Teşhis Kayıtları (Detay için tıklayın)</h2>
-                <!-- Veriler veritabanından buraya gelecek -->
-                <div class="visit-cards" id="ziyaretAlani">
-                    <p style="color: #64748b; font-size: 14px;">Kayıtlar yükleniyor...</p>
+                <h2 style="font-size: 18px; color: #0a58ca; margin-bottom: 15px;">Muayene ve Teşhis Kayıtları</h2>
+                
+                <!-- Filtreleme Çubuğu -->
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <select id="ziyaretFiltresi" onchange="ziyaretFiltrele(this.value)" style="padding: 8px 15px; border-radius: 6px; border: 1px solid #cbd5e1; outline: none; background: white; font-size: 13px; color: #334155; cursor: pointer;">
+                        <option value="Tümü">Tüm Kayıtlar</option>
+                        <option value="Son 6 Ay">Son 6 Ay İçindeki Kayıtlar</option>
+                        <option value="Dahiliye">Sadece Dahiliye</option>
+                    </select>
                 </div>
+
+                <div class="visit-cards" id="ziyaretAlani" style="display: flex; flex-direction: column; gap: 12px;"></div>
             </div>
         </main>
 
         <!-- SAĞ PANEL -->
         <aside class="portal-sidebar">
-            <div class="quick-actions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-    <!-- Organ Bağışı Kutusu -->
-    <div class="q-box" id="organBagisiKutusu" onclick="window.location.href='organbagisi.html'" style="cursor:pointer; display: flex; flex-direction: column; align-items: flex-start; padding: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
-        <i class="fa-solid fa-hand-holding-heart" style="color: #e63946; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #e63946; border-radius: 50%;"></i>
-        <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Organ Bağışı</span>
-        <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Her bağış, yeni bir hayattır.</span>
-    </div>
+            <div class="quick-actions">
+                <!-- Kan Bağışı Kutusu -->
+                <div class="q-box" onclick="kanBagisiYap()">
+                    <i class="fa-solid fa-droplet" style="color: #dc2626; padding: 8px; border: 2px solid #dc2626; border-radius: 50%;"></i>
+                    <span>Kan Bağışı Takibi</span>
+                    <span id="kanBagisiDurum" style="font-size: 12px; font-weight: normal;">Son bağış: Kayıt yok</span>
+                </div>
+                <!-- Organ Bağışı Kutusu -->
+                <a href="organbagisi.html" class="q-box-custom" id="organBagisiKutusu">
+                    <i class="fa-solid fa-hand-holding-heart" style="color: #e63946; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #e63946; border-radius: 50%;"></i>
+                    <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Organ Bağışı</span>
+                    <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Her bağış, yeni bir hayattır.</span>
+                </a>
 
-    <!-- Nöbetçi Eczane Kutusu -->
-    <div class="q-box" onclick="window.location.href='nobetcieczane.html'" style="cursor:pointer; display: flex; flex-direction: column; align-items: flex-start; padding: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
-        <i class="fa-solid fa-house-medical-flag" style="color: #2a9d8f; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #2a9d8f; border-radius: 50%;"></i>
-        <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Nöbetçi Eczane</span>
-        <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Bölgenizdeki nöbetçi eczaneler.</span>
-    </div>
+                <!-- Nöbetçi Eczane Kutusu -->
+                <a href="nobetcieczane.html" class="q-box-custom">
+                    <i class="fa-solid fa-house-medical-flag" style="color: #2a9d8f; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #2a9d8f; border-radius: 50%;"></i>
+                    <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Nöbetçi Eczane</span>
+                    <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Bölgenizdeki nöbetçi eczaneler.</span>
+                </a>
 
-    <!-- Kişi Ekle Kutusu -->
-    <div class="q-box" onclick="window.location.href='kisiekle.html'" style="cursor:pointer; display: flex; flex-direction: column; align-items: flex-start; padding: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
-        <i class="fa-solid fa-phone-volume" style="color: #1e3a8a; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #1e3a8a; border-radius: 50%;"></i>
-        <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Kişi Ekle</span>
-        <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Acil durumda aranacak kişiler.</span>
-    </div>
+                <!-- Kişi Ekle Kutusu -->
+                <a href="kisiekle.html" class="q-box-custom">
+                    <i class="fa-solid fa-phone-volume" style="color: #1e3a8a; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #1e3a8a; border-radius: 50%;"></i>
+                    <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Kişi Ekle</span>
+                    <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Acil durumda aranacak kişiler.</span>
+                </a>
 
-    <!-- Ayarlar Kutusu -->
-    <div class="q-box" onclick="ayarlarModalAc()" style="cursor:pointer; display: flex; flex-direction: column; align-items: flex-start; padding: 20px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;">
-        <i class="fa-solid fa-user-gear" style="color: #64748b; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #64748b; border-radius: 50%;"></i>
-        <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Ayarlar</span>
-        <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Güvenlik ve profil ayarlarını yönetin.</span>
-    </div>
-</div>
+                <!-- Ayarlar Kutusu -->
+                <div class="q-box-custom" onclick="ayarlarModalAc()" style="cursor: pointer;">
+                    <i class="fa-solid fa-user-gear" style="color: #64748b; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #64748b; border-radius: 50%;"></i>
+                    <span style="font-weight: 700; font-size: 16px; color: #0f172a; margin-bottom: 5px;">Ayarlar</span>
+                    <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">Güvenlik ve profil ayarlarını yönetin.</span>
+                </div>
+            </div>
 
             <div class="mini-calendar-widget">
                 <div class="cal-header">
@@ -122,18 +136,10 @@
                         <i class="fa-solid fa-chevron-right" onclick="bilgiModalAc('Takvim', 'Sonraki aya ait randevu verileri sunucudan yükleniyor...', 'fa-calendar-days', '#0284c7')"></i>
                     </div>
                     
-                    <div id="aktifRandevuAlani">
-                        <p class="empty-state" id="randevuYokMesaji">Yaklaşan randevunuz bulunmamaktadır.</p>
-                        <div id="randevuKarti" style="display: none; background: #f0f9ff; padding: 15px; border-radius: 8px; margin-top: 15px; border: 1px solid #bae6fd; text-align: left;">
-                            <strong style="color: #0284c7; font-size: 15px;" id="rBolum">Bölüm</strong><br>
-                            <span style="font-size: 13px; color: #475569; font-weight: bold;" id="rTarihSaat">Tarih - Saat</span>
-                            <div style="display: flex; gap: 8px; margin-top: 12px;">
-                                <button onclick="randevuModalAc()" style="flex: 1; background: #f59e0b; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">Değiştir</button>
-                                <button onclick="randevuIptal()" style="flex: 1; background: #ef4444; color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold;">İptal Et</button>
-                            </div>
-                        </div>
+                    <div id="aktifRandevuAlani" style="max-height: 350px; overflow-y: auto; padding-right: 5px;">
+                        <p class="empty-state" id="randevuYokMesaji">Sistemde kayıtlı randevunuz bulunmamaktadır.</p>
+                        <div id="randevuListesi" style="display: flex; flex-direction: column; gap: 10px;"></div>
                     </div>
-
                 </div>
             </div>
         </aside>
@@ -144,7 +150,7 @@
         <div class="modal-box" style="max-width: 600px;">
             <span class="close-modal" onclick="ayarlarModalKapat()">&times;</span>
             <h3>Kişisel Bilgi Ayarları</h3>
-            <form id="ayarlarForm" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <form id="ayarlarForm" class="form-grid">
                 <div>
                     <div class="input-group"><label>Baba Adı</label><input type="text" id="ayarBabaAdi" required></div>
                     <div class="input-group"><label>Kan Grubu</label><input type="text" id="ayarKanGrubu" required></div>
@@ -155,10 +161,10 @@
                     <div class="input-group"><label>Telefon</label><input type="text" id="ayarTelefon" required></div>
                     <div class="input-group"><label>Kilo (kg)</label><input type="number" id="ayarKilo" required></div>
                 </div>
-                <div style="grid-column: span 2;">
+                <div class="full-width">
                     <div class="input-group">
-                        <label>Sigorta Türü (Kayıt / SGK / Sigorta)</label>
-                        <select id="ayarSigorta" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: white;">
+                        <label>Sigorta Türü</label>
+                        <select id="ayarSigorta" required>
                             <option value="">Seçiniz...</option>
                             <option value="SGK">SGK (SSK / Bağ-Kur / Emekli Sandığı)</option>
                             <option value="Özel Sigorta">Özel Sağlık Sigortası</option>
@@ -166,7 +172,7 @@
                         </select>
                     </div>
                 </div>
-                <div style="grid-column: span 2;">
+                <div class="full-width">
                     <div class="input-group"><label>Adres</label><input type="text" id="ayarAdres" required></div>
                     <div class="input-group"><label>Hastalıklar</label><input type="text" id="ayarHastaliklar"></div>
                     <button type="submit" class="update-btn">Tüm Bilgileri Güncelle</button>
@@ -174,8 +180,50 @@
             </form>
         </div>
     </div>
+    
+    <!-- KAN BAĞIŞI DETAY MODALI -->
+    <div id="kanBagisiModal" class="modal-overlay">
+        <div class="modal-box" style="max-width: 450px;">
+            <span class="close-modal" onclick="document.getElementById('kanBagisiModal').style.display='none'">&times;</span>
+            <h3 style="color: #dc2626; margin-bottom: 20px; font-size: 18px;"><i class="fa-solid fa-droplet"></i> Kan Bağışı Profilim</h3>
+            
+            <div style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0; text-align: left;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px;">
+                    <span style="font-weight: bold; color: #334155;">Kan Grubu:</span>
+                    <span id="kanGrubuDetay" style="color: #dc2626; font-weight: bold; font-size: 16px;">Bilinmiyor</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px;">
+                    <span style="font-weight: bold; color: #334155;">Toplam Bağış:</span>
+                    <span id="toplamBagisDetay" style="color: #0284c7; font-weight: bold; font-size: 16px;">0 Ünite</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 10px;">
+                    <span style="font-weight: bold; color: #334155;">Son Bağış Tarihi:</span>
+                    <span id="sonBagisDetay" style="color: #475569;">Kayıt Yok</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-weight: bold; color: #334155;">Uygunluk Durumu:</span>
+                    <span id="uygunlukDetay" style="padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold;">Uygun</span>
+                </div>
+                
+                <div style="margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-bottom: 5px;">
+                        <span id="kalanGunMetin">Kalan Süre: 0 Gün</span>
+                        <span>Hedef: 90 Gün</span>
+                    </div>
+                    <div style="width: 100%; background-color: #e2e8f0; border-radius: 4px; height: 8px; overflow: hidden;">
+                        <div id="kanIlerlemeBar" style="height: 100%; background-color: #dc2626; width: 100%; transition: width 0.3s;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button id="yeniBagisBtn" style="flex: 1; padding: 12px; background-color: #10b981; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"><i class="fa-solid fa-plus"></i> Yeni Bağış Ekle</button>
+                <button onclick="kanBagisiSifirla()" style="flex: 1; padding: 12px; background-color: #ef4444; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;"><i class="fa-solid fa-trash"></i> Geçmişi Temizle</button>
+            </div>
+        </div>
+    </div>
 
-    <!-- RANDEVU MODALI (Doktor seçimi eklendi) -->
+    <!-- RANDEVU MODALI -->
     <div id="randevuModal" class="modal-overlay">
         <div class="modal-box" style="max-width: 400px;">
             <span class="close-modal" onclick="randevuModalKapat()">&times;</span>
@@ -183,7 +231,7 @@
             <form id="randevuForm">
                 <div class="input-group">
                     <label>Poliklinik Seçin</label>
-                    <select id="randevuBolum" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: white;">
+                    <select id="randevuBolum" required>
                         <option value="">Seçiniz...</option>
                         <option value="Dahiliye">Dahiliye (İç Hastalıkları)</option>
                         <option value="Göz Hastalıkları">Göz Hastalıkları</option>
@@ -193,7 +241,7 @@
                 </div>
                 <div class="input-group">
                     <label>Doktor Seçin</label>
-                    <select id="randevuDoktor" required style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; background: white;">
+                    <select id="randevuDoktor" required>
                         <option value="">Seçiniz...</option>
                         <option value="Dr. Ahmet Yılmaz">Dr. Ahmet Yılmaz</option>
                         <option value="Dr. Ayşe Kaya">Dr. Ayşe Kaya</option>
@@ -234,6 +282,6 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="js/script.js"></script>
 </body>
 </html>
