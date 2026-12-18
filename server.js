@@ -59,9 +59,9 @@ app.get('/api/randevu/:tc', (req, res) => {
     });
 });
 
-// YENİ: Randevu İptal API'si
-app.delete('/api/randevu/:tc', (req, res) => {
-    db.query("DELETE FROM randevular WHERE tc_no = ?", [req.params.tc], (err) => {
+// Randevu İptal API'si (ID'ye göre tekil silme)
+app.delete('/api/randevu/:id', (req, res) => {
+    db.query("DELETE FROM randevular WHERE id = ?", [req.params.id], (err) => {
         if (err) return res.status(500).json({ success: false });
         res.json({ success: true });
     });

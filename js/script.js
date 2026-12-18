@@ -96,40 +96,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ORGAN BAĞIŞI KONTROLÜ
     const organBagisiKutusu = document.getElementById('organBagisiKutusu');
-    if(organBagisiKutusu) {
+    if (organBagisiKutusu) {
         const aktifTC = localStorage.getItem('aktifKullaniciTC');
         const bagisDurumu = localStorage.getItem('organBagisi_' + aktifTC);
-        
-        if(bagisDurumu === 'onaylandi') {
+
+        if (bagisDurumu === 'onaylandi') {
+            // 2. sayfaya gitmesini tamamen engelle
+            organBagisiKutusu.removeAttribute('href');
+            organBagisiKutusu.style.cursor = 'pointer';
+
             organBagisiKutusu.innerHTML = `
                 <i class="fa-solid fa-address-card" style="color: #10b981; font-size: 24px; margin-bottom: 12px; padding: 8px; border: 2px solid #10b981; border-radius: 50%;"></i>
                 <span style="font-weight: 700; font-size: 16px; color: #10b981; margin-bottom: 5px;">Bağışçısınız</span>
                 <span style="font-size: 12px; color: #475569; font-weight: normal; text-align: left; line-height: 1.4;">İnsanlığa yaptığınız katkı için teşekkür ederiz.</span>
             `;
-            
-            organBagisiKutusu.onclick = function() {
+
+            organBagisiKutusu.onclick = function(e) {
+                e.preventDefault();
                 const modal = document.getElementById('bilgiModal');
-                if(modal) {
+                if (modal) {
                     let kayitTarihi = localStorage.getItem('bagisTarihi_' + aktifTC);
                     let kayitSaati = localStorage.getItem('bagisSaati_' + aktifTC);
                     let kayitGunu = localStorage.getItem('bagisGunu_' + aktifTC);
-                    
                     let bagislananOrganlar = localStorage.getItem('bagislananOrganlar_' + aktifTC) || 'Tüm Doku ve Organlar';
 
                     if (!kayitTarihi) {
                         const simdi = new Date();
                         const gunler = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
                         kayitTarihi = simdi.toLocaleDateString('tr-TR');
-                        kayitSaati = simdi.toLocaleTimeString('tr-TR', {hour: '2-digit', minute:'2-digit'});
+                        kayitSaati = simdi.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
                         kayitGunu = gunler[simdi.getDay()];
-                        
+
                         localStorage.setItem('bagisTarihi_' + aktifTC, kayitTarihi);
                         localStorage.setItem('bagisSaati_' + aktifTC, kayitSaati);
                         localStorage.setItem('bagisGunu_' + aktifTC, kayitGunu);
                     }
 
                     document.getElementById('bilgiBaslik').innerText = 'Organ Bağışçısı Detayları';
-                    
                     document.getElementById('bilgiIcerik').innerHTML = `
                         <div style="text-align: left; font-size: 14px; margin-top: 10px; color: #334155;">
                             <p style="margin-bottom: 15px; text-align: center;">İnsanlığa yaptığınız bu eşsiz katkı için teşekkür ederiz!</p>
@@ -141,33 +144,47 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                         </div>
                     `;
-                    
+
                     const ikon = document.getElementById('bilgiİkon');
                     ikon.className = 'fa-solid fa-heart-circle-check';
                     ikon.style.color = '#10b981';
-                    
+
                     const formAlani = modal.querySelector('.modal-box');
                     const eskiButonlar = formAlani.querySelectorAll('.bagis-iptal-btn');
                     eskiButonlar.forEach(btn => btn.remove());
-                    
+
+                    // Değiştir ve İptal Et butonlarını yan yana ekle
+                    const butonGrubu = document.createElement('div');
+                    butonGrubu.className = 'bagis-iptal-btn';
+                    butonGrubu.style.cssText = 'display: flex; gap: 10px; margin-top: 12px;';
+
+                    const degistirButonu = document.createElement('button');
+                    degistirButonu.className = 'update-btn';
+                    degistirButonu.style.cssText = 'flex: 1; background-color: #f59e0b; margin-top: 0;';
+                    degistirButonu.innerText = 'Bağışı Değiştir';
+                    degistirButonu.onclick = function() {
+                        window.location.href = 'organbagisi.html';
+                    };
+
                     const iptalButonu = document.createElement('button');
-                    iptalButonu.className = 'update-btn bagis-iptal-btn';
-                    iptalButonu.style.backgroundColor = '#ef4444';
-                    iptalButonu.style.marginTop = '15px';
+                    iptalButonu.className = 'update-btn';
+                    iptalButonu.style.cssText = 'flex: 1; background-color: #ef4444; margin-top: 0;';
                     iptalButonu.innerText = 'Bağışımı İptal Et';
                     iptalButonu.onclick = function() {
-                        if(confirm('Organ bağışınızı iptal etmek istediğinize emin misiniz?')) {
+                        if (confirm('Organ bağışınızı iptal etmek istediğinize emin misiniz?')) {
                             localStorage.removeItem('organBagisi_' + aktifTC);
                             localStorage.removeItem('bagisTarihi_' + aktifTC);
                             localStorage.removeItem('bagisSaati_' + aktifTC);
                             localStorage.removeItem('bagisGunu_' + aktifTC);
                             localStorage.removeItem('bagislananOrganlar_' + aktifTC);
                             alert('Organ bağışınız sistemden iptal edilmiştir.');
-                            window.location.reload(); 
+                            window.location.reload();
                         }
                     };
-                    
-                    formAlani.appendChild(iptalButonu);
+
+                    butonGrubu.appendChild(degistirButonu);
+                    butonGrubu.appendChild(iptalButonu);
+                    formAlani.appendChild(butonGrubu);
                     modal.style.display = 'flex';
                 }
             };
@@ -226,6 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 bilgiModalAc('Randevu Onayı', 'Randevunuz veritabanına başarıyla kaydedildi.', 'fa-calendar-check', '#10b981');
                 randevuModalKapat();
                 randevuYukle(); 
+                bildirimKontrol();
             } catch(error) {
                 bilgiModalAc('Hata', 'Randevu kaydedilemedi. Sunucu bağlantısını kontrol edin.', 'fa-triangle-exclamation', '#ef4444');
             }
@@ -351,7 +369,8 @@ window.randevuIptal = async function(iptalId) {
     if(confirm("Bu randevuyu silmek istediğinize emin misiniz?")) {
         try {
             await fetch('http://127.0.0.1:3000/api/randevu/' + iptalId, { method: 'DELETE' });
-            randevuYukle(); 
+            randevuYukle();
+            bildirimKontrol(); 
         } catch(e) {
             alert('İşlem başarısız. Lütfen sunucuyu kontrol edin.');
         }
@@ -409,17 +428,21 @@ window.muayeneGoster = function(hastane, bolumDr, tarih, teshis, notlar, recete)
 // GENEL BİLGİ VE UYARI MODALINI AÇAN FONKSİYON
 window.bilgiModalAc = function(baslik, icerik, ikonClass = 'fa-circle-info', ikonRenk = '#0284c7') {
     const modal = document.getElementById('bilgiModal');
-    if(modal) {
+    if (modal) {
         document.getElementById('bilgiBaslik').innerText = baslik;
-        document.getElementById('bilgiIcerik').innerText = icerik;
-        
+        document.getElementById('bilgiIcerik').innerHTML = icerik;
+
+        // Organ bağışı modalından kalan iptal butonu varsa temizle
+        const eskiButonlar = modal.querySelectorAll('.bagis-iptal-btn');
+        eskiButonlar.forEach(btn => btn.remove());
+
         const ikon = document.getElementById('bilgiİkon');
         ikon.className = 'fa-solid ' + ikonClass;
         ikon.style.color = ikonRenk;
-        
+
         modal.style.display = 'flex';
     }
-}
+};
 
 // Ekranda boş bir yere tıklayınca menüleri kapatma
 window.addEventListener('click', function(event) {
@@ -447,8 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const sayfalar = [
             { ad: 'Randevularım', anahtar: ['r', 'ra', 'ran', 'randevu', 'doktor', 'hastane'], islem: () => { if(typeof randevuModalAc === 'function') randevuModalAc(); } },
-            { ad: 'Reçetelerim', anahtar: ['r', 're', 'reç', 'reçete', 'ilaç'], islem: () => { window.location.href = 'recetelerim.html'; } },
-            { ad: 'Radyoloji (Röntgen/MR)', anahtar: ['r', 'ra', 'rad', 'radyoloji', 'röntgen', 'emar'], islem: () => { window.location.href = 'radyoloji.html'; } },
+            { ad: 'Reçetelerim', anahtar: ['r', 're', 'reç', 'reçete', 'ilaç'], islem: () => { muayeneGoster('E-Reçete Sistemi', 'Tüm İlaçlar', 'Güncel', 'Aktif Reçete', 'Düzenli kullanım önerilir.', '1. Parol 500mg (Günde 2 kez)\n2. İburamin Cold Şurup (Günde 1 kez)'); } },            { ad: 'Radyoloji (Röntgen/MR)', anahtar: ['r', 'ra', 'rad', 'radyoloji', 'röntgen', 'emar'], islem: () => { window.location.href = 'radyoloji.html'; } },
             { ad: 'Tahlillerim', anahtar: ['t', 'ta', 'tah', 'tahlil', 'kan'], islem: () => { window.location.href = 'tahlillerim.html'; } },
             { ad: 'Nöbetçi Eczane', anahtar: ['n', 'nö', 'nöb', 'eczane', 'nöbetçi'], islem: () => { window.location.href = 'nobetcieczane.html'; } },
             { ad: 'Kişi Ekle (Acil Durum)', anahtar: ['k', 'ki', 'kiş', 'kişi', 'ekle', 'acil'], islem: () => { window.location.href = 'kisiekle.html'; } },
@@ -596,4 +618,520 @@ document.addEventListener('DOMContentLoaded', () => {
         
         ornekKartlariYukle(ziyaretAlani);
     }
+});
+
+// =========================================
+// FAVORİLER, BELGELERİM VE TIBBİ GEÇMİŞ ÖZETİ
+// =========================================
+window.favorileriGoster = function() {
+    const html = `
+        <div style="text-align: left; display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <strong style="color: #0f172a;"><i class="fa-solid fa-hospital" style="color:#0284c7;"></i> Sivas Cumhuriyet Üni. Tıp Fak.</strong>
+                <div style="font-size: 12px; color: #64748b;">Favori Hastane • Dahiliye & Fizik Tedavi</div>
+            </div>
+            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <strong style="color: #0f172a;"><i class="fa-solid fa-user-doctor" style="color:#10b981;"></i> Dr. Ayşe Kaya</strong>
+                <div style="font-size: 12px; color: #64748b;">İç Hastalıkları Uzmanı</div>
+            </div>
+            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                <strong style="color: #0f172a;"><i class="fa-solid fa-prescription-bottle-medical" style="color:#e63946;"></i> Numune Eczanesi</strong>
+                <div style="font-size: 12px; color: #64748b;">Merkez / Sivas • 0346 221 10 20</div>
+            </div>
+        </div>
+    `;
+    bilgiModalAc('Favorilerim', html, 'fa-star', '#f59e0b');
+};
+
+window.belgeleriGoster = function() {
+    const html = `
+        <div style="text-align: left; display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid #e2e8f0;">
+                <div>
+                    <strong style="font-size:13px; color:#0f172a;">Genel Sağlık Durum Belgesi</strong>
+                    <div style="font-size:11px; color:#64748b;">E-İmzalı • 02.09.2026</div>
+                </div>
+                <a href="durumbelgesi.html" style="background:#0284c7; color:white; padding:5px 10px; border-radius:6px; font-size:11px; text-decoration:none; font-weight:bold;">Aç</a>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid #e2e8f0;">
+                <div>
+                    <strong style="font-size:13px; color:#0f172a;">Hemogram Tahlil Raporu</strong>
+                    <div style="font-size:11px; color:#64748b;">PDF • Barkod: 4938275630</div>
+                </div>
+                <a href="tahlillerim.html" style="background:#ef4444; color:white; padding:5px 10px; border-radius:6px; font-size:11px; text-decoration:none; font-weight:bold;">Gör</a>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid #e2e8f0;">
+                <div>
+                    <strong style="font-size:13px; color:#0f172a;">Ulusal Aşı Kartı</strong>
+                    <div style="font-size:11px; color:#64748b;">Güncel • 6 Kayıt</div>
+                </div>
+                <a href="asitakvimi.html" style="background:#10b981; color:white; padding:5px 10px; border-radius:6px; font-size:11px; text-decoration:none; font-weight:bold;">Aç</a>
+            </div>
+        </div>
+    `;
+    bilgiModalAc('Belgelerim', html, 'fa-folder-open', '#0284c7');
+};
+
+window.tibbiGecmisGoster = function() {
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+    let profil = {};
+    try {
+        profil = JSON.parse(localStorage.getItem('profilVerileri_' + aktifTC)) || {};
+    } catch (e) {}
+
+    const kanGrubu = profil.kanGrubu || 'Belirtilmedi';
+    const hastaliklar = profil.hastaliklar || 'Bilinen kronik hastalık / alerji kaydı yok';
+    const sigorta = profil.sigorta || 'SGK';
+
+    const html = `
+        <div style="text-align: left; font-size: 13px; color: #334155; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; margin-top: 10px;">
+            <p style="margin-bottom: 8px;"><strong>Kan Grubu:</strong> <span style="color:#dc2626; font-weight:bold;">${kanGrubu}</span></p>
+            <p style="margin-bottom: 8px;"><strong>Sigorta:</strong> ${sigorta}</p>
+            <p style="margin-bottom: 8px;"><strong>Kronik / Alerji:</strong> ${hastaliklar}</p>
+            <hr style="margin: 10px 0; border: 0; border-top: 1px solid #cbd5e1;">
+            <p style="margin-bottom: 4px;"><strong>Son Muayeneler:</strong></p>
+            <ul style="padding-left: 18px; margin: 0; line-height: 1.6;">
+                <li>15.10.2026 – Göz Hastalıkları (Miyopi Kontrolü)</li>
+                <li>02.09.2026 – Dahiliye (Rutin Kan Tahlili)</li>
+                <li>10.08.2025 – Aile Hekimliği (Sağlık Raporu)</li>
+            </ul>
+        </div>
+    `;
+    bilgiModalAc('Tıbbi Geçmiş Özeti', html, 'fa-truck-medical', '#0284c7');
+};
+
+// =========================================
+// AKTİF BİLDİRİM SİSTEMİ
+// =========================================
+async function bildirimKontrol() {
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+    const rozet = document.getElementById('bildirimSayisi');
+    if (!rozet) return;
+
+    // Her kullanıcı için varsayılan örnek sistem bildirimleri
+    const bildirimListesi = [
+        { ikon: 'fa-flask', renk: '#0284c7', metin: '<strong>Tahlil Sonucu:</strong> Hemogram & Biyokimya sonuçlarınız onaylandı.' },
+        { ikon: 'fa-syringe', renk: '#10b981', metin: '<strong>Aşı Hatırlatması:</strong> Erişkin Tetanoz (Td) pekiştirme aşısı planlı.' }
+    ];
+
+    try {
+        const response = await fetch('http://127.0.0.1:3000/api/randevu/' + aktifTC);
+        const data = await response.json();
+
+        if (data.success && data.data) {
+            const randevular = Array.isArray(data.data) ? data.data : [data.data];
+            const yaklasanlar = randevular.filter(r => new Date(r.tarih.split('T')[0] + 'T' + r.saat) > new Date());
+
+            if (yaklasanlar.length > 0) {
+                bildirimListesi.unshift({
+                    ikon: 'fa-calendar-check',
+                    renk: '#ef4444',
+                    metin: `<strong>Yaklaşan Randevu:</strong> ${yaklasanlar.length} adet aktif muayene randevunuz bulunmaktadır.`
+                });
+            }
+        }
+    } catch (e) {
+        console.log("Sunucu bildirimleri alınamadı, varsayılan bildirimler gösteriliyor.");
+    }
+
+    rozet.innerText = bildirimListesi.length;
+    rozet.style.backgroundColor = '#ef4444';
+
+    const html = `
+        <div style="text-align: left; display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+            ${bildirimListesi.map(b => `
+                <div style="background: #f8fafc; padding: 10px 12px; border-radius: 8px; border-left: 4px solid ${b.renk}; font-size: 13px; color: #334155;">
+                    <i class="fa-solid ${b.ikon}" style="color: ${b.renk}; margin-right: 6px;"></i> ${b.metin}
+                </div>
+            `).join('')}
+        </div>
+    `;
+
+    window.bildirimleriGoster = function() {
+        bilgiModalAc('Bildirimler (' + bildirimListesi.length + ')', html, 'fa-bell', '#ef4444');
+    };
+}
+
+document.addEventListener('DOMContentLoaded', bildirimKontrol);
+
+// =========================================
+// KAN BAĞIŞI TAKİP MODÜLÜ
+// =========================================
+window.kanBagisiYap = function() {
+    const modal = document.getElementById('kanBagisiModal');
+    if (!modal) return;
+
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+    const sonBagis = localStorage.getItem('kanBagisi_' + aktifTC);
+    const toplamBagis = localStorage.getItem('kanBagisiToplam_' + aktifTC) || 0;
+
+    let kanGrubu = "Girilmemiş";
+    try {
+        const profilVerileri = JSON.parse(localStorage.getItem('profilVerileri_' + aktifTC));
+        if (profilVerileri && profilVerileri.kanGrubu) kanGrubu = profilVerileri.kanGrubu;
+    } catch (e) {}
+
+    document.getElementById('kanGrubuDetay').innerText = kanGrubu;
+    document.getElementById('toplamBagisDetay').innerText = toplamBagis + " Ünite";
+
+    const simdi = new Date();
+    const btn = document.getElementById('yeniBagisBtn');
+    const bar = document.getElementById('kanIlerlemeBar');
+    const kalanMetin = document.getElementById('kalanGunMetin');
+    const uygunluk = document.getElementById('uygunlukDetay');
+
+    if (sonBagis) {
+        const bagisTarihi = new Date(sonBagis);
+        document.getElementById('sonBagisDetay').innerText = bagisTarihi.toLocaleDateString('tr-TR');
+
+        const farkGun = Math.floor((simdi - bagisTarihi) / (1000 * 60 * 60 * 24));
+        const kalanGun = Math.max(0, 90 - farkGun);
+        const yuzde = Math.min(100, (farkGun / 90) * 100);
+
+        bar.style.width = yuzde + '%';
+
+        if (farkGun < 90) {
+            kalanMetin.innerText = `Kalan Süre: ${kalanGun} Gün`;
+            bar.style.backgroundColor = '#f59e0b';
+            uygunluk.innerText = "Beklemeli";
+            uygunluk.style.backgroundColor = "#fef3c7";
+            uygunluk.style.color = "#d97706";
+            btn.style.opacity = "0.5";
+            btn.style.cursor = "not-allowed";
+            btn.onclick = function() {
+                bilgiModalAc('Süre Dolmadı', `Kan verebilmek için en az 90 gün geçmelidir. Kalan süre: ${kalanGun} gün.`, 'fa-clock-rotate-left', '#f59e0b');
+            };
+        } else {
+            kalanMetin.innerText = `Süre Doldu, Bağış Yapabilirsiniz`;
+            bar.style.backgroundColor = '#10b981';
+            uygunluk.innerText = "Uygun";
+            uygunluk.style.backgroundColor = "#d1fae5";
+            uygunluk.style.color = "#059669";
+            btn.style.opacity = "1";
+            btn.style.cursor = "pointer";
+            btn.onclick = kanKaydet;
+        }
+    } else {
+        document.getElementById('sonBagisDetay').innerText = "Kayıt Yok";
+        kalanMetin.innerText = "İlk Bağışınızı Yapabilirsiniz";
+        bar.style.width = '100%';
+        bar.style.backgroundColor = '#10b981';
+        uygunluk.innerText = "Uygun";
+        uygunluk.style.backgroundColor = "#d1fae5";
+        uygunluk.style.color = "#059669";
+        btn.style.opacity = "1";
+        btn.style.cursor = "pointer";
+        btn.onclick = kanKaydet;
+    }
+
+    modal.style.display = 'flex';
+};
+
+function kanKaydet() {
+    if (confirm("Bugün kan bağışı yaptığınızı sisteme kaydetmek istiyor musunuz?")) {
+        const aktifTC = localStorage.getItem('aktifKullaniciTC');
+        const simdi = new Date();
+        let toplam = parseInt(localStorage.getItem('kanBagisiToplam_' + aktifTC) || 0);
+
+        localStorage.setItem('kanBagisi_' + aktifTC, simdi.toISOString());
+        localStorage.setItem('kanBagisiToplam_' + aktifTC, toplam + 1);
+
+        const durumEl = document.getElementById('kanBagisiDurum');
+        if (durumEl) durumEl.innerText = "Son bağış: Bugün";
+
+        bilgiModalAc('Teşekkürler', 'Kan bağışınız başarıyla kaydedildi. Hayat kurtardığınız için teşekkür ederiz.', 'fa-hand-holding-droplet', '#10b981');
+        kanBagisiYap();
+    }
+}
+
+window.kanBagisiSifirla = function() {
+    if (confirm("Tüm kan bağışı geçmişinizi (sayaç ve tarih) silmek istediğinize emin misiniz?")) {
+        const aktifTC = localStorage.getItem('aktifKullaniciTC');
+        localStorage.removeItem('kanBagisi_' + aktifTC);
+        localStorage.removeItem('kanBagisiToplam_' + aktifTC);
+
+        const durumEl = document.getElementById('kanBagisiDurum');
+        if (durumEl) durumEl.innerText = "Son bağış: Kayıt yok";
+
+        kanBagisiYap();
+        bilgiModalAc('Silindi', 'Kan bağışı geçmişiniz sıfırlandı.', 'fa-trash', '#ef4444');
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+    const sonBagis = localStorage.getItem('kanBagisi_' + aktifTC);
+    const durumEl = document.getElementById('kanBagisiDurum');
+    if (durumEl && sonBagis) {
+        durumEl.innerText = `Son bağış: ${new Date(sonBagis).toLocaleDateString('tr-TR')}`;
+    }
+});
+// =========================================
+// ACİL DURUM KİŞİLERİ (kisiekle.html)
+// =========================================
+document.addEventListener('DOMContentLoaded', () => {
+    const kisiForm = document.getElementById('kisiEkleForm');
+    if (kisiForm) {
+        kisileriYukle();
+
+        kisiForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const aktifTC = localStorage.getItem('aktifKullaniciTC');
+            if (!aktifTC) {
+                alert("Oturum süreniz dolmuş, lütfen tekrar giriş yapın.");
+                window.location.href = 'giris.html';
+                return;
+            }
+
+            const adSoyad = document.getElementById('kAd').value;
+            const yakinlik = document.getElementById('kYakinlik').value;
+            const telefon = document.getElementById('telefon').value;
+
+            if (telefon.length !== 11 || !telefon.startsWith('0')) {
+                alert("Lütfen telefon numarasını '0' ile başlayacak şekilde 11 hane giriniz.");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://127.0.0.1:3000/api/kisi', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tc: aktifTC, adSoyad, yakinlik, telefon })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    kisiForm.reset();
+                    kisileriYukle();
+                } else {
+                    alert("Hata: " + data.message);
+                }
+            } catch (err) {
+                alert("Sunucuya bağlanılamadı.");
+            }
+        });
+    }
+});
+
+window.kisileriYukle = async function() {
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+    const liste = document.getElementById('kisiListeAlani');
+    if (!liste || !aktifTC) return;
+
+    try {
+        const response = await fetch('http://127.0.0.1:3000/api/kisi/' + aktifTC);
+        const data = await response.json();
+        if (data.success && data.data.length > 0) {
+            liste.innerHTML = data.data.map(kisi => `
+                <tr>
+                    <td><strong>${kisi.ad_soyad}</strong></td>
+                    <td>${kisi.yakinlik}</td>
+                    <td>${kisi.telefon}</td>
+                    <td><button onclick="kisiSil(${kisi.id})" style="background:#dc3545; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; width:auto; margin-top:0;">Sil</button></td>
+                </tr>
+            `).join('');
+        } else {
+            liste.innerHTML = '<tr><td colspan="4" style="text-align: center;">Henüz kişi eklenmemiş.</td></tr>';
+        }
+    } catch (err) {
+        liste.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #dc3545;">Veriler çekilemedi.</td></tr>';
+    }
+};
+
+window.kisiSil = async function(id) {
+    if (confirm('Kişiyi silmek istediğinize emin misiniz?')) {
+        try {
+            await fetch('http://127.0.0.1:3000/api/kisi/' + id, { method: 'DELETE' });
+            kisileriYukle();
+        } catch (err) {
+            alert('Silme işlemi sırasında hata oluştu.');
+        }
+    }
+};
+// =========================================
+// SIK GÖRÜLEN HASTALIKLAR VE TEDAVİ REHBERİ (10 HASTALIK)
+// =========================================
+const kucukHastaliklar = [
+    {
+        ad: "Grip (İnfluenza)",
+        ikon: "fa-temperature-high",
+        renk: "#dc2626",
+        arkaPlan: "#fee2e2",
+        ozet: "Bol sıvı tüketimi, yatak istirahati ve ateş kontrolü ile destekleyici bakım.",
+        belirtiler: "Yüksek ateş, halsizlik, kas-eklem ağrıları, kuru öksürük ve titreme.",
+        tedavi: [
+            "Günde en az 2-2.5 litre su, ılık bitki çayları ve tavuk/sebze çorbası tüketin.",
+            "Vücudun toparlanması için 3-5 gün dinlenin ve ortamı düzenli havalandırın.",
+            "Hekim veya eczacı önerisiyle ateş düşürücü/ağrı kesici destek alınabilir."
+        ],
+        uyari: "Ateş 3 günden uzun sürerse veya nefes darlığı gelişirse doktora başvurun."
+    },
+    {
+        ad: "Soğuk Algınlığı (Nezle)",
+        ikon: "fa-head-side-cough",
+        renk: "#0284c7",
+        arkaPlan: "#e0f2fe",
+        ozet: "Burun tıkanıklığı için tuzlu su spreyi, C vitamini ve ılık içecekler.",
+        belirtiler: "Burun akıntısı, hapşırma, burun tıkanıklığı ve hafif boğaz gıcıklanması.",
+        tedavi: [
+            "İzotonik deniz suyu / serum fizyolojik ile burun temizliği yapın.",
+            "Ilık ıhlamur, zencefil-bal karışımı ve C vitamininden zengin meyveler tüketin.",
+            "Oda havasını nemli tutun ve uyurken başınızı hafif yüksekte konumlandırın."
+        ],
+        uyari: "Şikayetler 7-10 gün içinde azalmazsa aile hekiminize danışın."
+    },
+    {
+        ad: "Boğaz Ağrısı (Farenjit)",
+        ikon: "fa-lungs-virus",
+        renk: "#d97706",
+        arkaPlan: "#fef3c7",
+        ozet: "Ilık tuzlu su gargarası, pastil desteği ve çok sıcak/soğuktan kaçınma.",
+        belirtiler: "Yutkunmada zorluk, boğazda yanma, kuruluk ve ses kısılması.",
+        tedavi: [
+            "Bir bardak ılık suya yarım çay kaşığı tuz ekleyerek günde 2-3 kez gargara yapın.",
+            "Boğazı nemli tutmak için bol ılık su için ve bitkisel pastiller kullanın.",
+            "Sigara dumanı, tozlu ortam ve aşırı soğuk içeceklerden uzak durun."
+        ],
+        uyari: "Bademciklerde beyaz plak veya yüksek ateş varsa antibiyotik değerlendirmesi için hekime gidin."
+    },
+    {
+        ad: "Gerilim Tipi Baş Ağrısı",
+        ikon: "fa-brain",
+        renk: "#7c3aed",
+        arkaPlan: "#ede9fe",
+        ozet: "Ekran molası, sessiz ve loş ortamda dinlenme, alın/enseye soğuk kompres.",
+        belirtiler: "Alın ve şakaklarda sıkıştırıcı bant tarzı ağrı, ense gerginliği.",
+        tedavi: [
+            "Bilgisayar ve telefon ekranına en az 20-30 dakika ara verin.",
+            "Sessiz, loş bir odada gözlerinizi kapatıp dinlenin; alnınıza serin bez koyun.",
+            "Susuzluk baş ağrısını tetiklediği için 1-2 bardak su için ve boyun esnetme hareketleri yapın."
+        ],
+        uyari: "Ani başlayan, çok şiddetli veya görme bozukluğunun eşlik ettiği ağrılarda acile başvurun."
+    },
+    {
+        ad: "Mide Yanması ve Reflü",
+        ikon: "fa-fire-flame-curved",
+        renk: "#ea580c",
+        arkaPlan: "#ffedd5",
+        ozet: "Az ve sık beslenme, yemek sonrası hemen uzanmama, asitli gıdalardan kaçınma.",
+        belirtiler: "Göğüs kemiği arkasında yanma, ağza acı-ekşi su gelmesi, şişkinlik.",
+        tedavi: [
+            "Yemek yedikten sonra en az 2-3 saat boyunca yatay pozisyonda uzanmayın.",
+            "Acı, baharatlı, yağlı yiyecekler, kahve ve gazlı içecekleri sınırlandırın.",
+            "Gece şikayetleri için yastık başını hafifçe yükseltin ve porsiyonları küçültün."
+        ],
+        uyari: "Yanma haftada 2 defadan sık tekrarlıyorsa dahiliye/gastroenteroloji muayenesi gerekir."
+    },
+    {
+        ad: "Mevsimsel Alerji",
+        ikon: "fa-seedling",
+        renk: "#059669",
+        arkaPlan: "#d1fae5",
+        ozet: "Polen saatlerinde camları kapalı tutma, duş alma ve burun yıkama.",
+        belirtiler: "Peş peşe hapşırma, gözlerde sulanma ve kaşıntı, şeffaf burun akıntısı.",
+        tedavi: [
+            "Polen yoğunluğunun yüksek olduğu sabah saatlerinde dış ortamda uzun kalmayın.",
+            "Eve dönünce kıyafetlerinizi değiştirin, yüzünüzü yıkayın veya duş alın.",
+            "Hekim önerisiyle antihistaminik tablet veya alerji burun spreyi kullanılabilir."
+        ],
+        uyari: "Hırıltılı solunum veya nefes darlığı eklenirse mutlaka doktora başvurun."
+    },
+    {
+        ad: "Hafif Kas ve Bel Ağrısı",
+        ikon: "fa-person-walking",
+        renk: "#2563eb",
+        arkaPlan: "#dbeafe",
+        ozet: "İlk 24 saat soğuk/sonrasında sıcak kompres, hafif esneme ve doğru duruş.",
+        belirtiler: "Uzun süre oturma veya zorlanma sonrası bölgesel sertlik ve sızı.",
+        tedavi: [
+            "Ani zorlanmalarda ilk gün 15 dakikalık soğuk kompres, sonraki günlerde sıcak uygulama yapın.",
+            "Tam yatak istirahati yerine kısa ve hafif yürüyüşlerle kasları gevşetin.",
+            "Masa başında çalışırken bel desteği kullanın ve saat başı 5 dakika ayağa kalkın."
+        ],
+        uyari: "Bacakta uyuşma, karıncalanma veya güç kaybı varsa ortopedi/beyin cerrahisine başvurun."
+    },
+    {
+        ad: "Hafif İshal ve Mide Üşütmesi",
+        ikon: "fa-glass-water",
+        renk: "#0891b2",
+        arkaPlan: "#cffafe",
+        ozet: "Sıvı-elektrolit desteği, haşlanmış patates, muz, pirinç lapası ve yoğurt.",
+        belirtiler: "Sulu dışkılama, hafif karın krampı, halsizlik ve iştahsızlık.",
+        tedavi: [
+            "Kaybedilen sıvıyı yerine koymak için sık aralıklarla su, ayran ve maden suyu için.",
+            "Haşlanmış patates, pirinç lapası, muz, elma ve tuzlu kraker gibi hafif gıdalar tüketin.",
+            "Yağlı yemekler, süt, kafein ve şekerli içeceklerden iyileşene kadar uzak durun."
+        ],
+        uyari: "2 günden uzun sürerse, yüksek ateş veya yoğun kusma varsa sağlık kuruluşuna başvurun."
+    },
+    {
+        ad: "Göz Yorgunluğu ve Kuruluğu",
+        ikon: "fa-eye",
+        renk: "#4f46e5",
+        arkaPlan: "#e0e7ff",
+        ozet: "20-20-20 kuralı, ekran parlaklık ayarı ve suni gözyaşı desteği.",
+        belirtiler: "Ekrana bakarken gözde yanma, batma, kızarıklık ve geçici bulanıklık.",
+        tedavi: [
+            "Her 20 dakikada bir, 20 saniye boyunca en az 6 metre uzağa bakarak gözleri dinlendirin.",
+            "Ekrana bakarken göz kırpma sıklığınızı artırın ve ortam ışığını dengeli ayarlayın.",
+            "Gerekirse eczacı veya göz hekimi önerisiyle koruyucusuz suni gözyaşı damlası kullanın."
+        ],
+        uyari: "Gözde şiddetli ağrı, ışık hassasiyeti veya görme kaybı olursa göz hekimine başvurun."
+    },
+    {
+        ad: "Hafif Uykusuzluk ve Stres",
+        ikon: "fa-moon",
+        renk: "#475569",
+        arkaPlan: "#f1f5f9",
+        ozet: "Uyku hijyeni, akşam kafeini kesme, ekranı yatmadan 1 saat önce bırakma.",
+        belirtiler: "Uykuya dalmakta güçlük, gece sık uyanma ve sabah yorgun uyanma.",
+        tedavi: [
+            "Her gün aynı saatte yatıp kalkarak biyolojik saatinizi düzene sokun.",
+            "Saat 16:00'dan sonra kahve/çay tüketimini azaltın; yatmadan 1 saat önce telefon ekranını kapatın.",
+            "Ilık bir duş, papatya/melisa çayı ve 4-7-8 nefes egzersizi ile gevşeyin."
+        ],
+        uyari: "Uykusuzluk 2 haftadan uzun sürer ve günlük yaşamı etkilerse uzman desteği alın."
+    }
+];
+
+window.hastalikDetayGoster = function(index) {
+    const h = kucukHastaliklar[index];
+    if (!h) return;
+
+    const icerikHtml = `
+        <div style="text-align: left; font-size: 13px; color: #334155; margin-top: 10px;">
+            <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 10px;">
+                <strong style="color: #0f172a;"><i class="fa-solid fa-stethoscope" style="color: ${h.renk};"></i> Yaygın Belirtiler:</strong>
+                <p style="margin-top: 4px; line-height: 1.5;">${h.belirtiler}</p>
+            </div>
+            <div style="background: #f0fdf4; padding: 12px; border-radius: 8px; border: 1px solid #bbf7d0; margin-bottom: 10px;">
+                <strong style="color: #166534;"><i class="fa-solid fa-hand-holding-medical"></i> Destekleyici Tedavi ve Bakım:</strong>
+                <ul style="padding-left: 18px; margin-top: 6px; line-height: 1.6;">
+                    ${h.tedavi.map(madde => `<li>${madde}</li>`).join('')}
+                </ul>
+            </div>
+            <div style="background: #fef2f2; padding: 10px 12px; border-radius: 8px; border-left: 4px solid #dc2626; font-size: 12px; color: #991b1b;">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> Ne Zaman Doktora Gitmeli?</strong><br>${h.uyari}
+            </div>
+        </div>
+    `;
+
+    bilgiModalAc(h.ad, icerikHtml, h.ikon, h.renk);
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    const rehberAlani = document.getElementById('hastalikRehberiAlani');
+    if (!rehberAlani) return;
+
+    rehberAlani.innerHTML = kucukHastaliklar.map((h, i) => `
+        <div class="hastalik-card" onclick="hastalikDetayGoster(${i})">
+            <div class="hastalik-ikon" style="background-color: ${h.arkaPlan}; color: ${h.renk};">
+                <i class="fa-solid ${h.ikon}"></i>
+            </div>
+            <div class="hastalik-bilgi">
+                <h4>${h.ad}</h4>
+                <p>${h.ozet}</p>
+                <span class="hastalik-detay-etiket">Tedavi Önerilerini Gör <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+        </div>
+    `).join('');
 });

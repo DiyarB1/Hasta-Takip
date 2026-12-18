@@ -21,9 +21,8 @@
         </div>
 
         <div class="header-right">
-            <button class="action-icon" onclick="bilgiModalAc('Favoriler', 'Favorilere eklenen bir öğe bulunmuyor.', 'fa-star', '#f59e0b')"><i class="fa-regular fa-star"></i></button>
-            <button class="action-icon" onclick="bilgiModalAc('Belgelerim', 'Belgeleriniz Sağlık Bakanlığı sisteminden senkronize ediliyor.', 'fa-folder-open', '#0284c7')"><i class="fa-regular fa-folder-open"></i></button>
-            
+            <button class="action-icon" onclick="favorileriGoster()"><i class="fa-regular fa-star"></i></button>
+            <button class="action-icon" onclick="belgeleriGoster()"><i class="fa-regular fa-folder-open"></i></button>            
             <!-- Aktif Bildirim Zili -->
             <button class="action-icon notification-icon" onclick="bildirimleriGoster()">
                 <i class="fa-regular fa-bell"></i>
@@ -50,10 +49,10 @@
         <nav class="side-navbar">
             <ul>
                 <li class="active"><a href="#" onclick="window.location.reload()"><i class="fa-solid fa-house-chimney-medical"></i> Ana Sayfa</a></li>
-                <li><a href="#" onclick="bilgiModalAc('Tıbbi Geçmiş', 'Tıbbi geçmişiniz ortadaki listede yer almaktadır.', 'fa-truck-medical', '#0284c7')"><i class="fa-solid fa-truck-medical"></i> Tıbbi Geçmişim</a></li>
+                <li><a href="#" onclick="tibbiGecmisGoster(); return false;"><i class="fa-solid fa-truck-medical"></i> Tıbbi Geçmişim</a></li>
                 <li><a href="#" onclick="randevuModalAc()"><i class="fa-solid fa-calendar-check"></i> Randevularım</a></li>
                 <li><a href="tahlillerim.html"><i class="fa-solid fa-microscope"></i> Tahlillerim</a></li>
-                <li><a href="#" onclick="muayeneGoster('E-Reçete Sistemi', 'Tüm İlaçlar', 'Sistem', '-', '-', '-', 'Aktif Reçeteleriniz:\n1. Parol 500mg (Günde 2 kez)\n2. İburamin Cold Şurup (Günde 1 kez)')"><i class="fa-solid fa-prescription-bottle"></i> Reçetelerim</a></li>
+                <li><a href="#" onclick="muayeneGoster('E-Reçete Sistemi', 'Tüm İlaçlar', 'Güncel', 'Aktif Reçete', 'Düzenli kullanım önerilir.', '1. Parol 500mg (Günde 2 kez)\n2. İburamin Cold Şurup (Günde 1 kez)'); return false;"><i class="fa-solid fa-prescription-bottle"></i> Reçetelerim</a></li>
                 <li><a href="radyoloji.html"><i class="fa-solid fa-x-ray"></i> Radyoloji</a></li>
                 <li><a href="asitakvimi.html"><i class="fa-solid fa-syringe"></i> Aşı Takvimi</a></li>
             </ul>
@@ -85,6 +84,19 @@
                 <div class="visit-cards" id="ziyaretAlani" style="display: flex; flex-direction: column; gap: 12px;"></div>
             </div>
         </main>
+
+        <!-- SIK GÖRÜLEN RAHATSIZLIKLAR VE TEDAVİ REHBERİ -->
+            <div class="hastalik-rehberi-area">
+                <div class="rehber-baslik-bar">
+                    <div>
+                        <h2><i class="fa-solid fa-kit-medical"></i> Sık Görülen Rahatsızlıklar ve Tedavi Rehberi</h2>
+                        <p class="rehber-alt-yazi">Hafif şikayetlerde destekleyici bakım önerileri için kartlara tıklayın.</p>
+                    </div>
+                    <span class="rehber-uyari-rozet"><i class="fa-solid fa-circle-info"></i> Bilgilendirme Amaçlıdır</span>
+                </div>
+
+                <div class="hastalik-grid" id="hastalikRehberiAlani"></div>
+            </div>
 
         <!-- SAĞ PANEL -->
         <aside class="portal-sidebar">
@@ -273,7 +285,7 @@
     </div>
 
     <div id="bilgiModal" class="modal-overlay">
-        <div class="modal-box" style="max-width: 350px; text-align: center; padding: 30px;">
+        <div class="modal-box" style="max-width: 460px; text-align: center; padding: 30px;">
             <span class="close-modal" onclick="document.getElementById('bilgiModal').style.display='none'">&times;</span>
             <i id="bilgiİkon" class="fa-solid fa-circle-info" style="font-size: 45px; margin-bottom: 15px;"></i>
             <h3 id="bilgiBaslik" style="color: #0f172a; margin-bottom: 10px; font-size: 18px; border-bottom: none; padding-bottom: 0;">Başlık</h3>
