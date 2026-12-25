@@ -48,9 +48,9 @@
         <!-- SOL MENÜ -->
         <nav class="side-navbar">
             <ul>
-                <li class="active"><a href="#" onclick="window.location.reload()"><i class="fa-solid fa-house-chimney-medical"></i> Ana Sayfa</a></li>
+                <li class="active"><a href="#" onclick="window.location.reload(); return false;"><i class="fa-solid fa-house-chimney-medical"></i> Ana Sayfa</a></li>
                 <li><a href="#" onclick="tibbiGecmisGoster(); return false;"><i class="fa-solid fa-truck-medical"></i> Tıbbi Geçmişim</a></li>
-                <li><a href="#" onclick="randevuModalAc()"><i class="fa-solid fa-calendar-check"></i> Randevularım</a></li>
+                <li><a href="#" onclick="randevuModalAc(); return false;"><i class="fa-solid fa-calendar-check"></i> Randevularım</a></li>
                 <li><a href="tahlillerim.html"><i class="fa-solid fa-microscope"></i> Tahlillerim</a></li>
                 <li><a href="#" onclick="muayeneGoster('E-Reçete Sistemi', 'Tüm İlaçlar', 'Güncel', 'Aktif Reçete', 'Düzenli kullanım önerilir.', '1. Parol 500mg (Günde 2 kez)\n2. İburamin Cold Şurup (Günde 1 kez)'); return false;"><i class="fa-solid fa-prescription-bottle"></i> Reçetelerim</a></li>
                 <li><a href="radyoloji.html"><i class="fa-solid fa-x-ray"></i> Radyoloji</a></li>
@@ -58,6 +58,7 @@
             </ul>
         </nav>
 
+        <!-- ORTA İÇERİK -->
         <main class="portal-content">
             <div class="feature-banner">
                 <div class="banner-text">
@@ -69,6 +70,7 @@
                     <img src="img/arkaplan1.jpg" alt="Sağlık İllüstrasyonu">
                 </div>
             </div>
+
             <div class="visits-area">
                 <h2 style="font-size: 18px; color: #0a58ca; margin-bottom: 15px;">Muayene ve Teşhis Kayıtları</h2>
                 
@@ -83,9 +85,8 @@
 
                 <div class="visit-cards" id="ziyaretAlani" style="display: flex; flex-direction: column; gap: 12px;"></div>
             </div>
-        </main>
 
-        <!-- SIK GÖRÜLEN RAHATSIZLIKLAR VE TEDAVİ REHBERİ -->
+            <!-- SIK GÖRÜLEN RAHATSIZLIKLAR VE TEDAVİ REHBERİ -->
             <div class="hastalik-rehberi-area">
                 <div class="rehber-baslik-bar">
                     <div>
@@ -97,6 +98,7 @@
 
                 <div class="hastalik-grid" id="hastalikRehberiAlani"></div>
             </div>
+        </main>
 
         <!-- SAĞ PANEL -->
         <aside class="portal-sidebar">

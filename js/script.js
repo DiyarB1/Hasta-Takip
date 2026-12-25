@@ -244,6 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 randevuModalKapat();
                 randevuYukle(); 
                 bildirimKontrol();
+                ziyaretleriYukle();
             } catch(error) {
                 bilgiModalAc('Hata', 'Randevu kaydedilemedi. Sunucu bağlantısını kontrol edin.', 'fa-triangle-exclamation', '#ef4444');
             }
@@ -377,41 +378,6 @@ window.randevuIptal = async function(iptalId) {
     }
 }
 
-// ZİYARETLERİ VERİTABANINDAN ÇEKME (VEYA ÖRNEK KARTLARI GÖSTERME)
-window.ziyaretleriYukle = async function() {
-    const alan = document.getElementById('ziyaretAlani');
-    if(!alan) return;
-    
-    const aktifTC = localStorage.getItem('aktifKullaniciTC');
-    try {
-        const response = await fetch('http://127.0.0.1:3000/api/ziyaretler/' + aktifTC);
-        const data = await response.json();
-        
-        if(data.success && data.data.length > 0) {
-            let html = '';
-            data.data.forEach(z => {
-                const tarihParca = z.tarih.split(' ');
-                html += `
-                <div class="v-card" onclick="muayeneGoster('${z.hastane}', '${z.bolum} - ${z.doktor}', '${z.tarih}', '${z.teshis}', '${z.notlar}', '${z.recete}')">
-                    <div class="v-date"><span>${tarihParca[0]}</span> ${tarihParca[1]} ${tarihParca[2]}</div>
-                    <div class="v-info">
-                        <h4>${z.hastane}</h4>
-                        <div class="clinic"><i class="fa-solid fa-stethoscope" style="margin-right: 5px;"></i>${z.bolum}</div>
-                        <div class="dr"><i class="fa-solid fa-user-doctor" style="margin-right: 5px;"></i>${z.doktor}</div>
-                    </div>
-                    <div style="margin-left: auto; color: #0a58ca; font-size: 18px;">
-                        <i class="fa-solid fa-chevron-right"></i>
-                    </div>
-                </div>`;
-            });
-            alan.innerHTML = html;
-        } else {
-            ornekKartlariYukle(alan); 
-        }
-    } catch(e) {
-        ornekKartlariYukle(alan); 
-    }
-}
 
 // TIBBİ GEÇMİŞ / MUAYENE VE TEŞHİS FONKSİYONU
 window.muayeneGoster = function(hastane, bolumDr, tarih, teshis, notlar, recete) {
@@ -531,94 +497,212 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 }); 
+
 // =========================================
-// HASTANE ZİYARETLERİ VE TIBBİ GEÇMİŞ (Dinamik Kartlar)
+// HASTANE ZİYARETLERİ VE SÜRESİ GEÇEN RANDEVULARA OTOMATİK TEŞHİS
 // =========================================
-document.addEventListener('DOMContentLoaded', () => {
-    const ziyaretAlani = document.getElementById('ziyaretAlani');
-    
-    if (ziyaretAlani) {
-        const gecmisZiyaretler = [
-            {
-                tarihGun: '15',
-                tarihAyYil: 'Ekim 2026',
-                tarihFull: '2026-10-15',
-                hastane: 'Sivas Numune Hastanesi',
-                bolum: 'Göz Hastalıkları',
-                doktor: 'Dr. Ahmet Yılmaz',
-                teshis: 'Miyopi ve Astigmatizma',
-                notlar: 'Gözlük numaraları güncellendi.',
-                recete: '1. Acuvue Oasys Lens',
-                durum: 'Reçete Yazıldı',
-                renk: '#10b981'
-            },
-            {
-                tarihGun: '02',
-                tarihAyYil: 'Eylül 2026',
-                tarihFull: '2026-09-02',
-                hastane: 'Sivas Cumhuriyet Üniversitesi Tıp Fakültesi',
-                bolum: 'Dahiliye (İç Hastalıkları)',
-                doktor: 'Dr. Ayşe Kaya',
-                teshis: 'Akut Üst Solunum Yolu Enfeksiyonu',
-                notlar: 'Kan tahlili yapıldı.',
-                recete: '1. Parol 500mg',
-                durum: 'Tahlil Sonucu Çıktı',
-                renk: '#0284c7'
-            },
-            {
-                tarihGun: '10',
-                tarihAyYil: 'Ağustos 2025',
-                tarihFull: '2025-08-10',
-                hastane: 'Sivas Merkez 119 Nolu Aile Hekimliği',
-                bolum: 'Aile Hekimliği',
-                doktor: 'Dr. Mehmet Demir',
-                teshis: 'Rutin Kontrol',
-                notlar: 'Sağlık taraması.',
-                recete: 'İlaç yazılmadı',
-                durum: 'Raporlu',
-                renk: '#f59e0b'
-            }
-        ];
+const bolumTeshisHavuzu = {
+    "Dahiliye": [
+        { hastane: "Sivas Cumhuriyet Üniversitesi Tıp Fakültesi", teshis: "Akut Üst Solunum Yolu Enfeksiyonu", notlar: "Boğazda hafif kızarıklık izlendi, bol sıvı ve istirahat önerildi.", recete: "1. Parol 500mg (Günde 2 kez)\n2. Tantum Verde Sprey", durum: "Reçete Yazıldı", renk: "#10b981" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "Vitamin D Eksikliği", notlar: "Kan tahlili sonuçlarında D vitamini düşük saptandı, takviye başlandı.", recete: "1. Devit-3 Damla (Haftada 1)", durum: "Tahlil Sonucu Çıktı", renk: "#0284c7" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "Gastrit / Mide Hassasiyeti", notlar: "Asitli ve baharatlı gıdalardan uzak durulması önerildi.", recete: "1. Lansor 30mg (Sabah aç)", durum: "Reçete Yazıldı", renk: "#10b981" }
+    ],
+    "Göz Hastalıkları": [
+        { hastane: "Sivas Numune Hastanesi", teshis: "Göz Kuruluğu ve Dijital Yorgunluk", notlar: "Uzun süreli ekran kullanımına bağlı gözyaşı film tabakasında azalma.", recete: "1. Refresh Tears Göz Damlası (Günde 3 kez)", durum: "Reçete Yazıldı", renk: "#10b981" },
+        { hastane: "Sivas Cumhuriyet Üniversitesi Tıp Fakültesi", teshis: "Hafif Miyopi İlerlemesi", notlar: "Gözlük cam numarası 0.25 derece güncellendi, 6 ay sonra kontrol.", recete: "Gözlük Reçetesi Düzenlendi", durum: "Raporlu", renk: "#f59e0b" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "Alerjik Konjonktivit", notlar: "Mevsimsel polen kaynaklı kızarıklık ve kaşıntı tespit edildi.", recete: "1. Patanol Göz Damlası (Günde 2 kez)", durum: "Reçete Yazıldı", renk: "#10b981" }
+    ],
+    "Kulak Burun Boğaz": [
+        { hastane: "Sivas Numune Hastanesi", teshis: "Akut Sinüzit", notlar: "Sinüslerde dolgunluk mevcut, burun yıkama ve medikal tedavi başlandı.", recete: "1. Otrivine Sprey\n2. Nurofen Cold", durum: "Reçete Yazıldı", renk: "#10b981" },
+        { hastane: "Sivas Cumhuriyet Üniversitesi Tıp Fakültesi", teshis: "Alerjik Rinit", notlar: "Mevsimsel burun tıkanıklığı ve hapşırma şikayeti mevcut.", recete: "1. Zyrtec 10mg (Akşam 1)\n2. Nasonex Burun Spreyi", durum: "Reçete Yazıldı", renk: "#10b981" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "Akut Farenjit", notlar: "Ilık tuzlu su gargarası ve 3 gün istirahat önerildi.", recete: "1. Majezik Sprey\n2. Pastil", durum: "Raporlu", renk: "#f59e0b" }
+    ],
+    "Ortopedi": [
+        { hastane: "Sivas Cumhuriyet Üniversitesi Tıp Fakültesi", teshis: "Servikal Kas Spazmı (Boyun Tutulması)", notlar: "Masa başı duruş bozukluğuna bağlı gerginlik, egzersiz önerildi.", recete: "1. Muscoril Krem (Günde 2 kez)\n2. Dikloron Jel", durum: "Reçete Yazıldı", renk: "#10b981" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "El Bileği Zorlanması (Tendinit)", notlar: "Bilek istirahati ve soğuk kompres uygulaması tavsiye edildi.", recete: "1. Fastjel (Haricen)\n2. El Bilekliği", durum: "Tahlil Sonucu Çıktı", renk: "#0284c7" },
+        { hastane: "Sivas Numune Hastanesi", teshis: "Lomber Zorlanma (Hafif Bel Ağrısı)", notlar: "Ağır kaldırmaktan kaçınılması ve bel egzersizleri önerildi.", recete: "1. Etol Fort 400mg (Tok karnına)", durum: "Raporlu", renk: "#f59e0b" }
+    ]
+};
 
-        window.ornekKartlariYukle = function(alan, filtre = 'Tümü') {
-            let filtrelenmis = gecmisZiyaretler;
-            
-            if(filtre === 'Dahiliye') {
-                filtrelenmis = filtrelenmis.filter(z => z.bolum.includes('Dahiliye'));
-            } else if (filtre === 'Son 6 Ay') {
-                const altiAyOnce = new Date();
-                altiAyOnce.setMonth(altiAyOnce.getMonth() - 6);
-                filtrelenmis = filtrelenmis.filter(z => new Date(z.tarihFull) >= altiAyOnce);
-            }
-
-            let htmlIcerik = '';
-            filtrelenmis.forEach(ziyaret => {
-                const modalAcmaKodu = `muayeneGoster('${ziyaret.hastane}', '${ziyaret.bolum}', '${ziyaret.tarihGun} ${ziyaret.tarihAyYil}', '${ziyaret.teshis}', '${ziyaret.notlar}', '${ziyaret.recete}')`;
-                htmlIcerik += `
-                    <div class="v-card" onclick="${modalAcmaKodu}" style="position: relative;">
-                        <div class="v-date"><span>${ziyaret.tarihGun}</span>${ziyaret.tarihAyYil}</div>
-                        <div class="v-info">
-                            <h4>${ziyaret.hastane}</h4>
-                            <div class="clinic"><i class="fa-solid fa-stethoscope" style="margin-right: 5px;"></i>${ziyaret.bolum}</div>
-                            <div class="dr"><i class="fa-solid fa-user-doctor" style="margin-right: 5px;"></i>${ziyaret.doktor}</div>
-                            <span style="display:inline-block; margin-top:8px; padding:3px 8px; font-size:11px; font-weight:bold; color:white; background:${ziyaret.renk}; border-radius:12px;">
-                                ${ziyaret.durum}
-                            </span>
-                        </div>
-                        <div style="margin-left: auto; color: #0a58ca; font-size: 18px;"><i class="fa-solid fa-chevron-right"></i></div>
-                    </div>`;
-            });
-            
-            alan.innerHTML = htmlIcerik || '<p style="padding: 15px; font-size:13px; color:#64748b; background: #f8fafc; border-radius: 8px;">Bu filtreye uygun muayene kaydı bulunamadı.</p>';
-        }
-
-        window.ziyaretFiltrele = function(deger) {
-            ornekKartlariYukle(ziyaretAlani, deger);
-        };
-        
-        ornekKartlariYukle(ziyaretAlani);
+const sabitOrnekZiyaretler = [
+    {
+        tarihGun: '15',
+        tarihAyYil: 'Ekim 2026',
+        tarihFull: '2026-10-15T10:00',
+        hastane: 'Sivas Numune Hastanesi',
+        bolum: 'Göz Hastalıkları',
+        doktor: 'Dr. Ahmet Yılmaz',
+        teshis: 'Miyopi ve Astigmatizma',
+        notlar: 'Gözlük numaraları güncellendi.',
+        recete: '1. Acuvue Oasys Lens',
+        durum: 'Reçete Yazıldı',
+        renk: '#10b981'
+    },
+    {
+        tarihGun: '02',
+        tarihAyYil: 'Eylül 2026',
+        tarihFull: '2026-09-02T14:00',
+        hastane: 'Sivas Cumhuriyet Üniversitesi Tıp Fakültesi',
+        bolum: 'Dahiliye (İç Hastalıkları)',
+        doktor: 'Dr. Ayşe Kaya',
+        teshis: 'Akut Üst Solunum Yolu Enfeksiyonu',
+        notlar: 'Kan tahlili yapıldı.',
+        recete: '1. Parol 500mg',
+        durum: 'Tahlil Sonucu Çıktı',
+        renk: '#0284c7'
+    },
+    {
+        tarihGun: '10',
+        tarihAyYil: 'Ağustos 2025',
+        tarihFull: '2025-08-10T09:30',
+        hastane: 'Sivas Merkez 119 Nolu Aile Hekimliği',
+        bolum: 'Aile Hekimliği',
+        doktor: 'Dr. Mehmet Demir',
+        teshis: 'Rutin Kontrol',
+        notlar: 'Sağlık taraması.',
+        recete: 'İlaç yazılmadı',
+        durum: 'Raporlu',
+        renk: '#f59e0b'
     }
-});
+];
+
+let gosterilenZiyaretler = [];
+
+// Süresi dolmuş randevuları tarayıp rastgele teşhisle muayene geçmişine kaydeder
+async function gecmisRandevulariKontrolEt(aktifTC) {
+    const kayitAnahtari = 'tamamlananMuayeneler_' + aktifTC;
+    let tamamlananlar = [];
+    try {
+        tamamlananlar = JSON.parse(localStorage.getItem(kayitAnahtari)) || [];
+    } catch (e) {
+        tamamlananlar = [];
+    }
+
+    try {
+        const response = await fetch('http://127.0.0.1:3000/api/randevu/' + aktifTC);
+        const data = await response.json();
+
+        if (data.success && data.data) {
+            const randevular = Array.isArray(data.data) ? data.data : [data.data];
+            const simdi = new Date();
+            const aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+            let degisiklikVar = false;
+
+            randevular.forEach(r => {
+                const tarihStr = r.tarih.split('T')[0];
+                const randevuZamani = new Date(tarihStr + 'T' + r.saat);
+
+                // Randevunun tarihi ve saati geçmişse
+                if (simdi >= randevuZamani) {
+                    const benzersizId = r.id ? String(r.id) : `${tarihStr}_${r.saat}_${r.bolum}`;
+                    const zatenVar = tamamlananlar.some(item => item.randevuId === benzersizId);
+
+                    if (!zatenVar) {
+                        const havuz = bolumTeshisHavuzu[r.bolum] || bolumTeshisHavuzu["Dahiliye"];
+                        const rastgele = havuz[Math.floor(Math.random() * havuz.length)];
+                        const [yil, ay, gun] = tarihStr.split('-');
+
+                        tamamlananlar.unshift({
+                            randevuId: benzersizId,
+                            tarihGun: gun,
+                            tarihAyYil: `${aylar[parseInt(ay, 10) - 1]} ${yil}`,
+                            tarihFull: `${tarihStr}T${r.saat}`,
+                            hastane: rastgele.hastane,
+                            bolum: r.bolum,
+                            doktor: r.doktor,
+                            teshis: rastgele.teshis,
+                            notlar: rastgele.notlar,
+                            recete: rastgele.recete,
+                            durum: rastgele.durum,
+                            renk: rastgele.renk
+                        });
+                        degisiklikVar = true;
+                    }
+                }
+            });
+
+            if (degisiklikVar) {
+                localStorage.setItem(kayitAnahtari, JSON.stringify(tamamlananlar));
+            }
+        }
+    } catch (e) {
+        console.log("Geçmiş randevu kontrolü sırasında sunucuya ulaşılamadı.");
+    }
+
+    return tamamlananlar;
+}
+
+window.muayeneDetayAc = function(index) {
+    const z = gosterilenZiyaretler[index];
+    if (!z) return;
+    muayeneGoster(
+        z.hastane,
+        `${z.bolum} - ${z.doktor}`,
+        `${z.tarihGun} ${z.tarihAyYil}`,
+        z.teshis,
+        z.notlar,
+        z.recete
+    );
+};
+
+window.ziyaretleriYukle = async function(filtre) {
+    const alan = document.getElementById('ziyaretAlani');
+    if (!alan) return;
+
+    const filtreSecimi = filtre || (document.getElementById('ziyaretFiltresi') ? document.getElementById('ziyaretFiltresi').value : 'Tümü');
+    const aktifTC = localStorage.getItem('aktifKullaniciTC');
+
+    // 1. Süresi geçen randevuları kontrol et ve otomatik teşhis ata
+    const gecmisRandevuMuayeneleri = aktifTC ? await gecmisRandevulariKontrolEt(aktifTC) : [];
+
+    // 2. Tüm kayıtları birleştir ve en yeni tarihten eskiye sırala
+    let tumZiyaretler = [...gecmisRandevuMuayeneleri, ...sabitOrnekZiyaretler];
+    tumZiyaretler.sort((a, b) => new Date(b.tarihFull) - new Date(a.tarihFull));
+
+    // 3. Filtreyi uygula
+    if (filtreSecimi === 'Dahiliye') {
+        tumZiyaretler = tumZiyaretler.filter(z => z.bolum.includes('Dahiliye'));
+    } else if (filtreSecimi === 'Son 6 Ay') {
+        const altiAyOnce = new Date();
+        altiAyOnce.setMonth(altiAyOnce.getMonth() - 6);
+        tumZiyaretler = tumZiyaretler.filter(z => new Date(z.tarihFull) >= altiAyOnce);
+    }
+
+    gosterilenZiyaretler = tumZiyaretler;
+
+    if (tumZiyaretler.length === 0) {
+        alan.innerHTML = '<p style="padding: 15px; font-size:13px; color:#64748b; background: #f8fafc; border-radius: 8px;">Bu filtreye uygun muayene kaydı bulunamadı.</p>';
+        return;
+    }
+
+    alan.innerHTML = tumZiyaretler.map((ziyaret, i) => `
+        <div class="v-card" onclick="muayeneDetayAc(${i})" style="position: relative;">
+            <div class="v-date"><span>${ziyaret.tarihGun}</span>${ziyaret.tarihAyYil}</div>
+            <div class="v-info">
+                <h4>${ziyaret.hastane}</h4>
+                <div class="clinic"><i class="fa-solid fa-stethoscope" style="margin-right: 5px;"></i>${ziyaret.bolum}</div>
+                <div class="dr"><i class="fa-solid fa-user-doctor" style="margin-right: 5px;"></i>${ziyaret.doktor}</div>
+                <span style="display:inline-block; margin-top:8px; padding:3px 8px; font-size:11px; font-weight:bold; color:white; background:${ziyaret.renk}; border-radius:12px;">
+                    ${ziyaret.durum}
+                </span>
+            </div>
+            <div style="margin-left: auto; color: #0a58ca; font-size: 18px;"><i class="fa-solid fa-chevron-right"></i></div>
+        </div>
+    `).join('');
+};
+
+window.ziyaretFiltrele = function(deger) {
+    ziyaretleriYukle(deger);
+};
+
+// Sayfa açıkken süresi dolan randevu olursa her 30 saniyede bir otomatik yakala
+setInterval(() => {
+    if (document.getElementById('ziyaretAlani')) {
+        ziyaretleriYukle();
+        randevuYukle();
+        bildirimKontrol();
+    }
+}, 30000);
 
 // =========================================
 // FAVORİLER, BELGELERİM VE TIBBİ GEÇMİŞ ÖZETİ
