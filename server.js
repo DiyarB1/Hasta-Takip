@@ -10,7 +10,7 @@ app.use(bodyParser.json());
 const db = mysql.createConnection({
     host: 'localhost',
     user: 'root',
-    password: 'Diyar123Benek.', // Kendi şifren
+    password: 'Diyar123Benek.',
     database: 'hasta_takip'
 });
 
@@ -19,7 +19,7 @@ db.connect((err) => {
     else console.log('MySQL veritabanına başarıyla bağlanıldı.');
 });
 
-// Kayıt ve Giriş API'leri (Değişmedi)
+// Kayıt ve Giriş API'leri
 app.post('/api/kayit', (req, res) => {
     const { adSoyad, tc, dogumTarihi } = req.body;
     db.query("INSERT INTO hastalar (ad_soyad, tc_no, dogum_tarihi) VALUES (?, ?, ?)", [adSoyad, tc, dogumTarihi], (err) => {
@@ -44,6 +44,7 @@ app.post('/api/randevu', (req, res) => {
         res.json({ success: true, message: 'Randevu kaydedildi.' });
     });
 });
+
 
 // Kullanıcının TÜM randevularını getir
 app.get('/api/randevu/:tc', (req, res) => {
